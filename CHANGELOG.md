@@ -4,6 +4,21 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.11 — 2026-11-28
+
+- **A form with unsaved input asks before it is left** — Birko TASK-602, found by WorkoutTracker (Reps, its TASK-151):
+  twelve edit forms lost typed input to a bottom-nav tap or a back gesture, with no prompt.
+  - `Router.setLeaveGuard(fn)` / `clearLeaveGuard(fn)`: one guard, asked before any in-app navigation (a link, the
+    bottom nav, `navigate()`, the back button or an iOS back-swipe). While it asks, the address is put back, so the page
+    and its input stay and nothing re-renders. A refused back press leaves one extra history entry.
+  - `FormBaseline` compares a form's values by value (typed then reverted reads clean; `reset()` after a save), and
+    `guardUnsavedChanges(router, { isDirty, confirmLeave })` wires the guard and the browser's own warning on a reload
+    or tab close. Both from `birko-web-core/router`.
+  - `confirmDiscard()` in `birko-web-components/dialogs`: "Discard changes?" with Discard / Keep editing. New keys
+    `bwc.dialog.discardTitle`, `discardMessage`, `discard`, `keepEditing`.
+  - `BMobileAppShell` reads the hash for its nav highlight after the router has put a refused change back.
+  - An app that registers no guard behaves as before. Playground `leave-guard-check.mjs` (16 checks).
+
 ## v0.5.10 — 2026-11-27
 
 - **A locale's own translation wins over a fallback's plural forms** — Birko TASK-1010, measured by Symbio (its

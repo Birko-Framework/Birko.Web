@@ -102,6 +102,21 @@ export function confirmDelete(message: string, opts: ConfirmOptions = {}): Promi
   });
 }
 
+/**
+ * TASK-602 — "Discard changes?": leaving a page with unsaved input. Resolves `true` to leave and lose the input (the
+ * danger "Discard"), `false` to stay ("Keep editing", also Escape), so the safe answer is the default one. Pass it as
+ * `confirmLeave` to `guardUnsavedChanges` from `birko-web-core/router`. `message` overrides the default text.
+ */
+export function confirmDiscard(message?: string, opts: ConfirmOptions = {}): Promise<boolean> {
+  return confirm(message ?? t('bwc.dialog.discardMessage', undefined, 'You have unsaved changes. Leave this page and lose them?'), {
+    ...opts,
+    title: opts.title ?? t('bwc.dialog.discardTitle', undefined, 'Discard changes?'),
+    variant: opts.variant ?? 'danger',
+    confirmText: opts.confirmText ?? t('bwc.dialog.discard', undefined, 'Discard'),
+    cancelText: opts.cancelText ?? t('bwc.dialog.keepEditing', undefined, 'Keep editing'),
+  });
+}
+
 // ── notify ──────────────────────────────────────────────────────────────────
 
 /** A transient toast notice (the soft replacement for `window.alert`), default info. */

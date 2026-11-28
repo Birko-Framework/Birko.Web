@@ -68,7 +68,9 @@ export abstract class BMobileAppShell extends BCoreAppShell {
 
   protected onMount(): void {
     super.onMount();
-    const onHash = (): void => this.syncActive();
+    // TASK-602: read the hash after every hashchange listener has run. A router with a leave guard puts a refused
+    // change back during its own listener, so reading it at once could highlight a tab the user never reached.
+    const onHash = (): void => queueMicrotask(() => this.syncActive());
     window.addEventListener('hashchange', onHash);
     this._unsubs.push(() => window.removeEventListener('hashchange', onHash));
     this.syncActive();

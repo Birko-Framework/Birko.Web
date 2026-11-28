@@ -63,7 +63,11 @@
       "cancel": "Cancel",
       "delete": "Delete",
       "save": "Save",
-      "required": "This field is required"
+      "required": "This field is required",
+      "discardTitle": "Discard changes?",
+      "discardMessage": "You have unsaved changes. Leave this page and lose them?",
+      "discard": "Discard",
+      "keepEditing": "Keep editing"
     },
     "chat": {
       "placeholder": "Type a message...",

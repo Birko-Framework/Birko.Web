@@ -123,10 +123,11 @@ alias: {
 Instead of hand-rendering `<b-confirm-dialog>` / `<b-modal>` and awaiting `el.show()`, call a function:
 
 ```ts
-import { confirm, confirmDelete, prompt, choose, promptForm, busy, alert, notify }
+import { confirm, confirmDelete, confirmDiscard, prompt, choose, promptForm, busy, alert, notify }
   from 'birko-web-components/dialogs';
 
 if (await confirmDelete('Delete this item?')) { /* … */ }
+if (await confirmDiscard()) { /* leave the unsaved form */ }   // Discard / Keep editing
 const name = await prompt('Your name?', { defaultValue: 'Ada' });        // string | null
 const fmt  = await choose('Export as', [{ label: 'PDF', value: 'pdf' }, { label: 'CSV', value: 'csv' }]);
 const data = await promptForm([{ name: 'email', type: 'email', label: 'Email', required: true }]);

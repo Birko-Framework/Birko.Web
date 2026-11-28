@@ -8,7 +8,7 @@ Lightweight Web Component framework. No dependencies, no virtual DOM, no build-t
 birko-web-core           # main (exports i18n singleton, t, useI18n, onI18nChange, BaseComponent.label)
 birko-web-core/state     # Signal, Store, persistSet/Get/Remove (local), sessionSet/Get/Remove (session)
 birko-web-core/http      # ApiClient, SseClient, unwrapList, apiErrorMessage, PagedResult
-birko-web-core/router    # Router, link
+birko-web-core/router    # Router, link, FormBaseline, guardUnsavedChanges
 birko-web-core/storage   # IndexedDbStore, CacheStore + low-level IDB helpers (openDatabase, idbRequest, …)
 birko-web-core/diff      # diffJson, matchJsonPath, formatJsonPath, xmlToTree, xmlToLines — structural JSON / XML comparison
 ```
@@ -944,3 +944,25 @@ interface Route {
   children?: Route[];
 }
 ```
+
+**Unsaved changes (TASK-602).** A page with input registers a leave guard; the router asks it before any in-app
+navigation (a link, a bottom-nav tap, `navigate()`, the back button or an iOS back-swipe), and the browser warns on a
+reload or tab close. A clean page leaves without a prompt.
+
+```typescript
+import { FormBaseline, guardUnsavedChanges } from 'birko-web-core/router';
+import { confirmDiscard } from 'birko-web-components/dialogs';
+
+const baseline = new FormBaseline(readForm());          // by value: typed then reverted reads clean
+const dispose = guardUnsavedChanges(router, {
+  isDirty: () => baseline.isDirty(readForm()),
+  confirmLeave: () => confirmDiscard(),                  // the app's dialog: "Discard" / "Keep editing"
+});
+// after a successful save:  baseline.reset(readForm());
+// when the page is torn down: dispose();
+```
+
+While the guard asks, the address is put back to the page being left, so the page and its input stay and nothing
+re-renders; "Keep editing" stays, a confirmed leave goes to the requested page. Low level: `router.setLeaveGuard(fn)` /
+`clearLeaveGuard(fn)` (one guard; the router drops it once a leave goes ahead). A refused back press leaves one extra
+history entry, since a hash router learns of the change after it.

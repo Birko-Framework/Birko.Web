@@ -38,7 +38,8 @@ src/
 │   ├── action-queue.ts      # ActionQueue — offline mutation queue (built on storage/idb)
 │   └── sync-manager.ts      # SyncManager — drains the queue when back online
 └── router/
-    └── router.ts            # Router, Route, link()
+    ├── router.ts            # Router, Route, link(), leave guard
+    └── unsaved-changes.ts   # FormBaseline, guardUnsavedChanges (TASK-602)
 ```
 
 ## Key rules
@@ -157,6 +158,12 @@ Consumers in `Birko.Web.Components`: the 15 value-bearing `b-*` inputs. See that
 - `guard?: () => boolean | string` — return `true` to allow, return a path string to redirect
 - `:param` segments extracted to `match.params`
 - `router.onNavigate()` fires on every route change — clean up on `onUnmount()`
+- **Leave guard (TASK-602):** `setLeaveGuard(fn)` holds one guard, asked in `_onHashChange` before `_resolve`. A refused
+  change is put back with `history.replaceState` (fires no `hashchange`, so the page is not re-rendered); a confirmed one
+  is re-dispatched as a synthetic `HashChangeEvent` so every other listener (a shell's nav highlight) sees it. A
+  `hashchange` listener that reads `location.hash` must read it in a microtask, after the router has put a refused change
+  back (`BMobileAppShell.syncActive` does). Pages use `guardUnsavedChanges` + `FormBaseline` (`router/unsaved-changes.ts`),
+  never `window.confirm` (TASK-062). Playground `leave-guard-check.mjs` covers it
 
 ### i18n rules
 - A blank `I18n` instance is created at module load — components pick it up via `t(key, params?, fallback?)`
