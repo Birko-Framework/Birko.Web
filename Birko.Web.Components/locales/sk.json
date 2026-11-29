@@ -122,7 +122,7 @@
     },
     "fileUpload": {
       "max": "Max",
-      "drop": "Pustite pre nahranie",
+      "drop": "Pustením ich nahráte",
       "dropMore": "Presuňte sem ďalšie súbory alebo kliknite a vyberte ich",
       "dropEmpty": "Presuňte sem súbory alebo kliknite a vyberte ich",
       "browse": "Vybrať súbory",
