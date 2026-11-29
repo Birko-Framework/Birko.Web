@@ -60,8 +60,8 @@ export class BSegmented extends BaseComponent {
 
          Coarse pointer only, unlike b-button (see its note): a segmented control is legitimately dense in a desktop
          toolbar, and inflating it there would move every existing consumer's layout for no benefit. max(token,
-         44px) rather than the bare token because the token itself resolves to 38.5px under the shipped reset's
-         14px root — that is its own defect and its own task; this floor must hold either way.
+         44px) rather than the bare token: the token resolved to 38.5px under the shipped reset's 14px root until
+         TASK-601 floored it, and a consumer may still re-point it, so this floor holds either way.
 
          **Both axes, because the criterion has two.** The first version of this rule floored height alone, and a
          44 × 44 target was the stated reason for it — so Reps' shipped 30/90/all range switch went on rendering

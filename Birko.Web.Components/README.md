@@ -2319,7 +2319,7 @@ For shell chrome (ribbon/header/footer) the shell renders for you, use the `head
 | Spacing | `--b-space-xs` (4px) → `--b-space-3xl` (48px) |
 | Radius | `--b-radius-sm` (4px) → `--b-radius-xl` (16px), `--b-radius-full` (9999px) |
 | Typography | `--b-text-xs` (11px) → `--b-text-3xl` (30px), `--b-font` (body), `--b-font-heading` (titles — card/modal/drawer headers; defaults to `--b-font`), `--b-font-weight-medium/bold` |
-| Data table | `--b-table-header-bg`, `--b-table-header-text`, `--b-table-header-text-hover`, `--b-row-hover-bg` (hoverable rows), `--b-table-row-height` (uniform header+body band height; defaults to `--b-control-min-height` = 38px) |
+| Data table | `--b-table-header-bg`, `--b-table-header-text`, `--b-table-header-text-hover`, `--b-row-hover-bg` (hoverable rows), `--b-table-row-height` (uniform header+body band height; defaults to `--b-control-min-height`, 33.25px under the shipped reset) |
 | Card | `--b-card-header-bg`, `--b-card-header-text` (override per instance for an accent header band), `--b-card-shadow` (elevation; defaults to `--b-shadow-sm`, set `none` for a flat card) |
 | Shadows | `--b-shadow-sm` → `--b-shadow-xl` |
 | Focus ring | `--b-focus-ring`, `--b-focus-ring-danger` (a 1px line with a tight glow, around the control); `--b-focus-ring-inset`, `--b-focus-ring-danger-inset` (the same ring drawn inside it, for a control whose outside is clipped or crowded, such as a tab in a bar). Use the inset token rather than `inset var(--b-focus-ring)`: `inset` applies only to the first of the ring's two shadows |
