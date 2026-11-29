@@ -140,7 +140,26 @@ This is a **lean subpath** — it pulls only the handful of components each help
 
 All built-in user-facing strings (labels, ARIA labels, button captions) use the unified i18n system from `birko-web-core`. Each component renders strings through `this.label(attrName, i18nKey, fallback, params?)` — explicit `label-*` attributes win over the global lookup, which in turn falls back to English.
 
-**Canonical key namespace:** `bwc.*` (Birko Web Components). The English bundle ships at `locales/en.json` — copy it as a starter for other locales. Examples: `bwc.common.close`, `bwc.palette.placeholder`, `bwc.pagination.prev`/`bwc.pagination.next`, `bwc.fileUpload.dropHint`, `bwc.toast.dismiss`.
+**Canonical key namespace:** `bwc.*` (Birko Web Components), plus the unprefixed `common.*` validation messages. Examples: `bwc.common.close`, `bwc.palette.placeholder`, `bwc.pagination.prev`/`bwc.pagination.next`, `bwc.fileUpload.dropHint`, `bwc.toast.dismiss`.
+
+**Shipped locales:** `locales/en.json`, `locales/sk.json` and `locales/cs.json` (TASK-782), each with every key. Slovak
+and Czech give plural forms (`one` / `few` / `many` / `other`) where English has one string; `t()` picks the form from
+`count`. The Playground's `locale-keys-check.mjs` fails when a key in `en.json` is missing from another bundle, a stale
+key remains, or a `{placeholder}` differs, so a new English string cannot ship untranslated.
+
+**Serving them.** `I18n.setLocale('sk')` fetches `<basePath>/sk.json` (`setBasePath`, default `/locales`), one file per
+locale. Serve the library's bundle there with your app's own keys merged on top, at build time, so the app's wording
+wins where it overrides a library string:
+
+```js
+// build step: wwwroot/locales/sk.json = the library's sk.json, then the app's locales/sk.json over it
+const lib = JSON.parse(readFileSync(`${BIRKO_WEB}/Birko.Web.Components/locales/sk.json`, 'utf8'));
+const app = JSON.parse(readFileSync('locales/sk.json', 'utf8'));
+writeFileSync('wwwroot/locales/sk.json', JSON.stringify(deepMerge(lib, app)));
+```
+
+The Playground's `build.js` does exactly this. Not driven by `bwc.*`: the date pickers' month and day names, which
+are English unless set through the picker's static `setLocale` or its `label-months` / `label-days` (TASK-1026).
 
 ```typescript
 import { useI18n, I18n } from 'birko-web-core';

@@ -4,6 +4,17 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.11 — 2026-11-29
+
+- **Slovak and Czech ship with the components** — Birko TASK-782. `Birko.Web.Components/locales/sk.json` and
+  `cs.json` translate every `bwc.*` and `common.*` key in `en.json` (281), with Slovak and Czech plural forms
+  (`one` / `few` / `many` / `other`). The wording is the one Symbio has used in production. One change, the user's
+  decision: the sortable-list and tree-menu announcements start with the noun ("Položka {label} zdvihnutá…"), so
+  the feminine agrees whatever the item is called.
+  - Serve a bundle as `<basePath>/<locale>.json` with your app's own keys merged on top (Components README).
+  - An app that already carries its own `bwc.*` translations keeps them; they win where merged on top.
+  - Not covered: the date pickers' month and day names (TASK-1026).
+
 ## v0.5.10 — 2026-11-27
 
 - **A locale's own translation wins over a fallback's plural forms** — Birko TASK-1010, measured by Symbio (its
