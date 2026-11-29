@@ -4,6 +4,23 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.11 — 2026-11-29
+
+- **A re-picked value replaces the queued one, and the old one never lands after it** — Birko TASK-605, from
+  WorkoutTracker (Reps, its TASK-173). Reps collapsed a queued plan-week write by hand with `getPending()` +
+  `remove()`, and no order was safe. Removing first left a moment holding neither write, and a reload then lost the
+  pick. Removing after was undone by `SyncManager`, which wrote back a row it had read earlier and re-inserted it. A
+  write already being sent was invisible to the caller and landed after the newer pick.
+  - `metadata.supersedes: true` (also on `ApiClient`'s `ActionMeta`): `ActionQueue.enqueue` deletes every earlier write
+    with the same `moduleId` for the same entity, in any state, and adds the new one in one transaction.
+  - `ApiClient` sends such a write through the outbox even online, so it goes after one in flight; it needs
+    `onQueueAction`, and refuses without it. `SyncManager` sends it at once.
+  - `SyncManager` writes a status back only if the row is still there (`ActionQueue.updateIfPresent`). A replaced write
+    in flight may land, but its failure, conflict or death is ignored. A drain also sends what was enqueued while it
+    ran, and a `sync()` asked for during one runs once it ends.
+  - New on `ActionQueue`: `updateIfPresent`, `onEnqueue`. A fake queue handed to `SyncManager` needs both.
+  - Playground `sync-supersede-smoke` (27 checks).
+
 ## v0.5.10 — 2026-11-27
 
 - **A locale's own translation wins over a fallback's plural forms** — Birko TASK-1010, measured by Symbio (its

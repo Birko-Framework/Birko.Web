@@ -1,4 +1,4 @@
-import type { ActionQueue, QueuedAction, SyncResult } from './action-queue.js';
+import { entityKey, type ActionQueue, type QueuedAction, type SyncResult } from './action-queue.js';
 import type { ApiClient } from '../http/api-client.js';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -82,6 +82,9 @@ const NOTHING: SyncResult = { synced: 0, failed: 0, conflicts: 0, dead: 0 };
  */
 export class SyncManager {
   private _syncing = false;
+  /** A sync was asked for while one was running: run again once it ends, so the request is not lost (TASK-605). */
+  private _again = false;
+  private _unsubEnqueue: (() => void) | null = null;
   private _conflictListeners = new Set<(action: QueuedAction, serverResponse: unknown) => void>();
   private _completeListeners = new Set<(result: SyncResult) => void>();
   private _deadListeners = new Set<(action: QueuedAction) => void>();
@@ -118,6 +121,11 @@ export class SyncManager {
     // Auto-sync when coming back online
     window.addEventListener('online', this._onlineHandler);
 
+    // A superseding write goes through the outbox even online (TASK-605), so it is sent from here, at once.
+    this._unsubEnqueue = this._queue.onEnqueue((action) => {
+      if (action.metadata?.supersedes && navigator.onLine) void this.sync();
+    });
+
     // Periodic sync attempt (catches edge cases)
     const interval = options.syncInterval ?? 30_000;
     this._intervalId = setInterval(() => {
@@ -135,8 +143,12 @@ export class SyncManager {
    * draining the same queue.
    */
   async sync(): Promise<SyncResult> {
-    if (this._syncing) return { ...NOTHING };
+    if (this._syncing) {
+      this._again = true;
+      return { ...NOTHING };
+    }
     this._syncing = true;
+    this._again = false;
 
     let result: SyncResult | null;
     // try/finally so _syncing is always cleared — otherwise an exception from getPending()
@@ -149,6 +161,10 @@ export class SyncManager {
         : await this._drain(false);
     } finally {
       this._syncing = false;
+      if (this._again) {
+        this._again = false;
+        void this.sync();
+      }
     }
 
     // Another tab holds the lock and is draining: nothing was done here.
@@ -175,54 +191,73 @@ export class SyncManager {
       else if (await this._recover(action)) dead++;
     }
     for (const action of await this._queue.getDead()) held.add(entityKey(action));
-    const pending = await this._queue.getPending();
 
-    for (const action of pending) {
-      const key = entityKey(action);
-      if (held.has(key)) continue;
-      if (action.nextAttemptAt !== undefined && action.nextAttemptAt > now) {
-        held.add(key);
-        continue;
-      }
-
-      action.status = 'syncing';
-      action.syncingSince = this._now();
-      await this._queue.update(action);
-
-      try {
-        const resp = action.method === 'POST'
-          ? await this._api.post(action.path, action.body)
-          : action.method === 'PUT'
-            ? await this._api.put(action.path, action.body)
-            : action.method === 'PATCH'
-              ? await this._api.patch(action.path, action.body)
-              : await this._api.delete(action.path);
-
-        const outcome = this._classifyReplay(action, resp.ok, resp.status);
-        if (outcome === 'applied') {
-          await this._queue.remove(action.id);
-          synced++;
-        } else if (outcome === 'conflict') {
-          action.status = 'conflict';
-          action.syncingSince = undefined;
-          await this._queue.update(action);
-          conflicts++;
-          this._notifyConflict(action, resp.data);
-        } else if (await this._fail(action, `HTTP ${resp.status}`, outcome === 'dead')) {
-          dead++;
-          held.add(key);
-        } else {
-          failed++;
-          held.add(key);
-        }
-      } catch (e) {
-        if (await this._fail(action, (e as Error).message, false)) dead++;
-        else failed++;
-        held.add(key);
+    // Until nothing new is due: a write enqueued while this drain runs (a superseding one, in this tab or another) is
+    // sent by it, after whatever was in flight, instead of waiting for the next sync.
+    const seen = new Set<string>();
+    for (;;) {
+      const batch = (await this._queue.getPending()).filter(a => !seen.has(a.id));
+      if (!batch.length) break;
+      for (const action of batch) {
+        seen.add(action.id);
+        const outcome = await this._send(action, held, now);
+        if (outcome === 'synced') synced++;
+        else if (outcome === 'failed') failed++;
+        else if (outcome === 'conflict') conflicts++;
+        else if (outcome === 'dead') dead++;
       }
     }
 
     return { synced, failed, conflicts, dead };
+  }
+
+  /**
+   * Send one action, unless its entity is held or it is backing off. Every write back is conditional on the action
+   * still being in the queue: one a superseding write deleted meanwhile is never put back, its outcome is ignored, and
+   * it does not hold its entity, so the write that replaced it goes next (TASK-605).
+   */
+  private async _send(action: QueuedAction, held: Set<string>, now: number)
+    : Promise<'synced' | 'failed' | 'conflict' | 'dead' | 'skipped'> {
+    const key = entityKey(action);
+    if (held.has(key)) return 'skipped';
+    if (action.nextAttemptAt !== undefined && action.nextAttemptAt > now) {
+      held.add(key);
+      return 'skipped';
+    }
+
+    action.status = 'syncing';
+    action.syncingSince = this._now();
+    if (!await this._queue.updateIfPresent(action)) return 'skipped';   // superseded since it was read
+
+    try {
+      const resp = action.method === 'POST'
+        ? await this._api.post(action.path, action.body)
+        : action.method === 'PUT'
+          ? await this._api.put(action.path, action.body)
+          : action.method === 'PATCH'
+            ? await this._api.patch(action.path, action.body)
+            : await this._api.delete(action.path);
+
+      const outcome = this._classifyReplay(action, resp.ok, resp.status);
+      if (outcome === 'applied') {
+        await this._queue.remove(action.id);
+        return 'synced';
+      }
+      if (outcome === 'conflict') {
+        action.status = 'conflict';
+        action.syncingSince = undefined;
+        if (!await this._queue.updateIfPresent(action)) return 'skipped';
+        this._notifyConflict(action, resp.data);
+        return 'conflict';
+      }
+      const result = await this._fail(action, `HTTP ${resp.status}`, outcome === 'dead');
+      if (result !== 'superseded') held.add(key);
+      return result === 'superseded' ? 'skipped' : result;
+    } catch (e) {
+      const result = await this._fail(action, (e as Error).message, false);
+      if (result !== 'superseded') held.add(key);
+      return result === 'superseded' ? 'skipped' : result;
+    }
   }
 
   /**
@@ -237,12 +272,12 @@ export class SyncManager {
       || ((action.method === 'POST' || action.method === 'PATCH') && !!action.metadata?.replaySafe);
     if (safe) {
       action.status = 'failed';   // due now, with its retry count
-      await this._queue.update(action);
+      await this._queue.updateIfPresent(action);
       return false;
     }
     action.status = 'dead';
     action.lastError = 'Interrupted while sending: it may have been applied. Retry or discard it.';
-    await this._queue.update(action);
+    if (!await this._queue.updateIfPresent(action)) return false;
     for (const fn of this._deadListeners) fn(action);
     return true;
   }
@@ -262,8 +297,7 @@ export class SyncManager {
     action.status = 'pending';
     action.retries = 0;
     action.nextAttemptAt = undefined;
-    await this._queue.update(action);
-    return true;
+    return this._queue.updateIfPresent(action);
   }
 
   /** Drop an action from the queue for good. Returns false when there is no such action. */
@@ -298,6 +332,8 @@ export class SyncManager {
       this._intervalId = null;
     }
     window.removeEventListener('online', this._onlineHandler);
+    this._unsubEnqueue?.();
+    this._unsubEnqueue = null;
   }
 
   /**
@@ -342,12 +378,16 @@ export class SyncManager {
       const action = await this._queue.get(id);
       if (!action || action.status !== 'failed' || action.nextAttemptAt === undefined) continue;
       action.nextAttemptAt = undefined;
-      await this._queue.update(action);
+      await this._queue.updateIfPresent(action);
     }
   }
 
-  /** Record a failed attempt: schedule the next one, or make the action dead. Returns true when it died. */
-  private async _fail(action: QueuedAction, error: string, unrecoverable: boolean): Promise<boolean> {
+  /**
+   * Record a failed attempt: schedule the next one, or make the action dead. `superseded` when a superseding write
+   * deleted it while it was being sent: it is not written back, and nobody is told it died.
+   */
+  private async _fail(action: QueuedAction, error: string, unrecoverable: boolean)
+    : Promise<'failed' | 'dead' | 'superseded'> {
     action.retries++;
     action.lastError = error;
     action.syncingSince = undefined;
@@ -360,9 +400,9 @@ export class SyncManager {
       const delay = Math.min(this._retryMaxMs, this._retryBaseMs * 2 ** (action.retries - 1));
       action.nextAttemptAt = this._now() + delay;
     }
-    await this._queue.update(action);
+    if (!await this._queue.updateIfPresent(action)) return 'superseded';
     if (dies) for (const fn of this._deadListeners) fn(action);
-    return dies;
+    return dies ? 'dead' : 'failed';
   }
 
   private _notifyConflict(action: QueuedAction, serverResponse: unknown): void {
@@ -377,10 +417,4 @@ export class SyncManager {
 /** A 4xx a retry cannot change. 401 (signing in again), 408, 409 and 429 can change. */
 function isUnrecoverable(status: number): boolean {
   return status >= 400 && status < 500 && status !== 401 && status !== 408 && status !== 409 && status !== 429;
-}
-
-/** The entity a write targets; writes to one entity keep their order. */
-function entityKey(action: QueuedAction): string {
-  const m = action.metadata;
-  return m?.entityId ? `${m.entityType ?? ''}:${m.entityId}` : `path:${action.path}`;
 }

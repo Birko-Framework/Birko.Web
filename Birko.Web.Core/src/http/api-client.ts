@@ -35,6 +35,13 @@ export interface ActionMeta {
    * that was interrupted may be sent again. See `ActionMetadata.replaySafe` in `offline/action-queue.ts`.
    */
   replaySafe?: boolean;
+  /**
+   * This write replaces any earlier queued write with the same `moduleId` for the same entity (TASK-605). It is
+   * **always sent through the outbox**, online too, so it goes after a replaced write that is already being sent;
+   * the result is `queued`, and `SyncManager` sends it at once. Needs `onQueueAction`. See
+   * `ActionMetadata.supersedes` in `offline/action-queue.ts`.
+   */
+  supersedes?: boolean;
 }
 
 export interface ApiClientOptions {
@@ -185,6 +192,13 @@ export class ApiClient {
     meta: ActionMeta | undefined,
     init: RequestInit,
   ): Promise<ApiResponse<T>> {
+    if (meta?.supersedes) {
+      // Sent directly, it could land before a write it replaces that is already in flight (TASK-605).
+      if (!this._options.onQueueAction) {
+        throw new Error(`${method} ${path} declares supersedes, which needs ApiClientOptions.onQueueAction to queue it`);
+      }
+      return this._queue<T>(method, path, body, meta);
+    }
     if (!navigator.onLine && meta) return this._queue<T>(method, path, body, meta);
     const res = await this._fetch<T>(path, init);
     if (meta && !res.ok && res.status === 0) return this._queue<T>(method, path, body, meta);

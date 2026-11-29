@@ -1,5 +1,5 @@
 import { signal, type Unsubscribe } from '../state/signal.js';
-import { openDatabase, idbRequest } from '../storage/idb.js';
+import { openDatabase, idbRequest, txComplete } from '../storage/idb.js';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -61,6 +61,19 @@ export interface ActionMetadata {
    * re-sent anyway.
    */
   replaySafe?: boolean;
+  /**
+   * This write **replaces** any earlier one with the same `moduleId` for the same entity (`entityType` + `entityId`,
+   * or the `path` when no `entityId` is given), in whatever state that one is: waiting, backing off, dead, in conflict,
+   * or being sent right now. Set it on a write that states an absolute value the user picked, where only the latest
+   * pick means anything (TASK-605: Reps re-picking its plan week).
+   *
+   * `ActionQueue.enqueue` deletes the earlier writes and stores this one in **one transaction**, so the outbox never
+   * holds neither, and `SyncManager` never writes a deleted row back. A replaced write that is already being sent
+   * cannot be recalled: it may still land, but its outcome is ignored (no retry, no dead, no conflict), and this write
+   * is sent after it, so the latest pick lands last. `ApiClient` always sends such a write through the outbox, even
+   * online, and `SyncManager` starts a sync for it at once.
+   */
+  supersedes?: boolean;
 }
 
 export interface SyncResult {
@@ -96,12 +109,24 @@ function tx(db: IDBDatabase, mode: IDBTransactionMode): IDBObjectStore {
   return db.transaction(STORE_NAME, mode).objectStore(STORE_NAME);
 }
 
+/** The entity a write targets: writes to one entity keep their order, and a superseding write replaces within it. */
+export function entityKey(action: Pick<QueuedAction, 'path' | 'metadata'>): string {
+  const m = action.metadata;
+  return m?.entityId ? `${m.entityType ?? ''}:${m.entityId}` : `path:${action.path}`;
+}
+
+/** Whether `queued` is an earlier write that a superseding `next` replaces (same module, same entity). */
+function isSupersededBy(queued: QueuedAction, next: QueuedAction): boolean {
+  return queued.metadata?.moduleId === next.metadata.moduleId && entityKey(queued) === entityKey(next);
+}
+
 // ── ActionQueue ────────────────────────────────────────────────────────────
 
 export class ActionQueue {
   private _pendingCount = signal(0);
   private _deadCount = signal(0);
   private _changeListeners = new Set<(count: number) => void>();
+  private _enqueueListeners = new Set<(action: QueuedAction) => void>();
   private _dbName: string;
   private _dbVersion: number;
 
@@ -133,7 +158,13 @@ export class ActionQueue {
    */
   get deadCount(): number { return this._deadCount.value; }
 
-  /** Add an action to the offline queue. Returns the action ID. */
+  /**
+   * Add an action to the offline queue. Returns the action ID.
+   *
+   * A write whose metadata declares `supersedes` first deletes every earlier write it replaces (see
+   * {@link ActionMetadata.supersedes}), in the same transaction as it is added: no reader, and no `SyncManager` in
+   * this tab or another, ever sees the outbox holding neither.
+   */
   async enqueue(action: Omit<QueuedAction, 'id' | 'timestamp' | 'status' | 'retries'>): Promise<string> {
     const entry: QueuedAction = {
       ...action,
@@ -144,10 +175,30 @@ export class ActionQueue {
     };
 
     const db = await this._open();
-    await idbRequest(tx(db, 'readwrite').add(entry));
-    db.close();
+    try {
+      const t = db.transaction(STORE_NAME, 'readwrite');
+      const done = txComplete(t);
+      const store = t.objectStore(STORE_NAME);
+      if (entry.metadata?.supersedes) {
+        // Callbacks, not awaits: every request is issued from the previous one's handler, so the transaction cannot
+        // commit between the deletes and the add.
+        const cursor = store.openCursor();
+        cursor.onsuccess = () => {
+          const c = cursor.result;
+          if (!c) { store.add(entry); return; }
+          if (isSupersededBy(c.value as QueuedAction, entry)) c.delete();
+          c.continue();
+        };
+      } else {
+        store.add(entry);
+      }
+      await done;
+    } finally {
+      db.close();
+    }
 
     await this._refreshCount();
+    for (const fn of this._enqueueListeners) fn(entry);
     return entry.id;
   }
 
@@ -188,6 +239,32 @@ export class ActionQueue {
     await this._refreshCount();
   }
 
+  /**
+   * Write `action` back only if it is still in the queue, in one transaction; returns whether it was. What
+   * `SyncManager` uses for every status change after it has read an action: a plain {@link update} is a `put`, and
+   * would bring back a write that a superseding one deleted meanwhile (TASK-605).
+   */
+  async updateIfPresent(action: QueuedAction): Promise<boolean> {
+    const db = await this._open();
+    let present = false;
+    try {
+      const t = db.transaction(STORE_NAME, 'readwrite');
+      const done = txComplete(t);
+      const store = t.objectStore(STORE_NAME);
+      const read = store.getKey(action.id);
+      read.onsuccess = () => {
+        if (read.result === undefined) return;
+        present = true;
+        store.put(action);
+      };
+      await done;
+    } finally {
+      db.close();
+    }
+    if (present) await this._refreshCount();
+    return present;
+  }
+
   /** Remove a completed/cancelled action. */
   async remove(id: string): Promise<void> {
     const db = await this._open();
@@ -210,6 +287,12 @@ export class ActionQueue {
   onChange(fn: (count: number) => void): Unsubscribe {
     this._changeListeners.add(fn);
     return () => this._changeListeners.delete(fn);
+  }
+
+  /** Subscribe to actions added by {@link enqueue}, after they are stored. `SyncManager` sends a superseding one at once. */
+  onEnqueue(fn: (action: QueuedAction) => void): Unsubscribe {
+    this._enqueueListeners.add(fn);
+    return () => this._enqueueListeners.delete(fn);
   }
 
   // ── Internal ──

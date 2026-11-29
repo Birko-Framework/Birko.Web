@@ -137,6 +137,14 @@ Consumers in `Birko.Web.Components`: the 15 value-bearing `b-*` inputs. See that
   `POST`), otherwise `dead`. Never resend a plain `POST` or a `PATCH` on recovery — "may have landed" is the user's
   call. The lock (`navigator.locks`, `birko-sync:<queue name>`) is also what stops two tabs sending the same
   pending action, which they did before it; a fake queue in a test needs `getAll()` and `name`, or `locks: null`
+- **`SyncManager` never writes back a row it read earlier with a plain `update()`** (TASK-605). `update()` is a
+  `put`, so a row a superseding enqueue deleted in between came back: the replaced write was retried, made dead or
+  reported as a conflict, after the newer one. Every status change after a read goes through
+  `ActionQueue.updateIfPresent` (read and put in one transaction), and `_fail` answers `superseded` when the row is gone,
+  which neither holds the entity nor notifies. A superseding enqueue is one `readwrite` transaction driven by request
+  callbacks, not awaits, so it cannot commit between its deletes and its add. The drain loops until nothing new is due,
+  so a write enqueued during it goes after what was in flight; a fake queue in a test also needs `updateIfPresent` and
+  `onEnqueue`. Playground `sync-supersede-smoke`
 
 ### Diff rules
 - `diffJson` is pure: no DOM, no globals, and it does not mutate its inputs. Keep it that way. It runs in tests and
