@@ -123,8 +123,8 @@
     "fileUpload": {
       "max": "Max",
       "drop": "Pustite pre nahranie",
-      "dropMore": "Pustite ďalšie súbory alebo kliknite",
-      "dropEmpty": "Pustite súbory sem alebo kliknite",
+      "dropMore": "Presuňte sem ďalšie súbory alebo kliknite a vyberte ich",
+      "dropEmpty": "Presuňte sem súbory alebo kliknite a vyberte ich",
       "browse": "Vybrať súbory",
       "tooLarge": "Súbor je príliš veľký",
       "uploadFailed": "Nahrávanie zlyhalo",
@@ -173,7 +173,11 @@
     "input": {
       "clear": "Vymazať"
     },
+    "inlineEdit": {
+      "placeholder": "Kliknutím upravíte"
+    },
     "select": {
+      "placeholder": "Vyberte...",
       "create": "Vytvoriť „{value}“",
       "created": "Vytvorené: „{value}“",
       "noMatches": "Žiadne zhody"
@@ -182,6 +186,7 @@
       "groupEu": "EÚ"
     },
     "multiSelect": {
+      "placeholder": "Vyberte...",
       "noMatches": "Žiadne zhody",
       "search": "Hľadať...",
       "remove": "Odobrať",

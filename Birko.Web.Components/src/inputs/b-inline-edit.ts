@@ -56,7 +56,7 @@ export class BInlineEdit extends BaseComponent {
 
   render() {
     const value = this.attr('value');
-    const placeholder = this.attr('placeholder', 'Click to edit');
+    const placeholder = this.label('placeholder', 'bwc.inlineEdit.placeholder', 'Click to edit');
     const type = this.attr('type', 'text');
 
     if (this._editing) {

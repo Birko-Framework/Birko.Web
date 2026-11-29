@@ -166,7 +166,11 @@
     "input": {
       "clear": "Clear"
     },
+    "inlineEdit": {
+      "placeholder": "Click to edit"
+    },
     "select": {
+      "placeholder": "Select...",
       "create": "Create “{value}”",
       "created": "Created “{value}”",
       "noMatches": "No matches"
@@ -175,6 +179,7 @@
       "groupEu": "EU"
     },
     "multiSelect": {
+      "placeholder": "Select...",
       "noMatches": "No matches",
       "search": "Search...",
       "remove": "Remove",

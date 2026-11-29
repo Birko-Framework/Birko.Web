@@ -173,7 +173,11 @@
     "input": {
       "clear": "Vymazat"
     },
+    "inlineEdit": {
+      "placeholder": "Klikněte pro úpravu"
+    },
     "select": {
+      "placeholder": "Vyberte...",
       "create": "Vytvořit „{value}“",
       "created": "Vytvořeno: „{value}“",
       "noMatches": "Žádné shody"
@@ -182,6 +186,7 @@
       "groupEu": "EU"
     },
     "multiSelect": {
+      "placeholder": "Vyberte...",
       "noMatches": "Žádné shody",
       "search": "Hledat...",
       "remove": "Odebrat",
