@@ -554,6 +554,11 @@ await api.post(`plans/${id}/week-offset`, { offset },
 Do not collapse queued writes by hand with `getPending()` + `remove()`: no order of the two calls is safe, and a row
 being sent is not in `getPending()` at all.
 
+**A caller that reads the server right after a superseding write must wait for it to land.** Online too, the result is
+`queued: true` and the write is sent by the next drain, so a read issued at once can race it and see the old value.
+Subscribe to `syncManager.onSyncComplete` before the write, and when the result is `queued`, await the next completion
+(with a timeout, for an offline device) before reading. Reps' `setWeekOffset` does this (its TASK-173).
+
 ## Offline reads (MirrorStore)
 
 `ActionQueue` makes *writes* durable offline. `MirrorStore` is the read-side
