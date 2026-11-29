@@ -538,6 +538,27 @@ sending it again could apply it twice, and the user decides through `retry` / `d
 Locks is missing (`locks: null`, or a non-secure context), a `syncing` action counts as abandoned once it is older
 than `syncLeaseMs` (5 min): keep that above your longest request.
 
+**A write that replaces the last one** (TASK-605) declares `supersedes: true` in its meta: a value the user picked
+where only the latest pick means anything, such as Reps' plan week. `ActionQueue.enqueue` deletes every earlier write
+with the same `moduleId` for the same entity, in any state (waiting, backing off, dead, in conflict, being sent), and
+adds the new one **in one transaction**, so the outbox never holds neither. `ApiClient` sends such a write through the
+outbox even online (`queued: true`; it needs `onQueueAction`), and `SyncManager` sends it at once. A replaced write
+already being sent cannot be recalled: it may land, but its outcome is ignored (no retry, no `dead`, no `onConflict`),
+and the new write goes after it, so the latest pick lands last.
+
+```typescript
+await api.post(`plans/${id}/week-offset`, { offset },
+  { moduleId: 'plan-week', description: 'Set plan week', entityType: 'plan', entityId: id, supersedes: true });
+```
+
+Do not collapse queued writes by hand with `getPending()` + `remove()`: no order of the two calls is safe, and a row
+being sent is not in `getPending()` at all.
+
+**A caller that reads the server right after a superseding write must wait for it to land.** Online too, the result is
+`queued: true` and the write is sent by the next drain, so a read issued at once can race it and see the old value.
+Subscribe to `syncManager.onSyncComplete` before the write, and when the result is `queued`, await the next completion
+(with a timeout, for an offline device) before reading. Reps' `setWeekOffset` does this (its TASK-173).
+
 ## Offline reads (MirrorStore)
 
 `ActionQueue` makes *writes* durable offline. `MirrorStore` is the read-side
