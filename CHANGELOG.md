@@ -34,6 +34,17 @@ interchangeable for consumers.
     ran, and a `sync()` asked for during one runs once it ends.
   - New on `ActionQueue`: `updateIfPresent`, `onEnqueue`. A fake queue handed to `SyncManager` needs both.
   - Playground `sync-supersede-smoke` (27 checks).
+- **Slovak and Czech ship with the components** — Birko TASK-782. `Birko.Web.Components/locales/sk.json` and
+  `cs.json` translate every `bwc.*` and `common.*` key in `en.json` (284), with Slovak and Czech plural forms
+  (`one` / `few` / `many` / `other`). The wording is the one Symbio has used in production. One change, the user's
+  decision: the sortable-list and tree-menu announcements start with the noun ("Položka {label} zdvihnutá…"), so
+  the feminine agrees whatever the item is called.
+  - Serve a bundle as `<basePath>/<locale>.json` with your app's own keys merged on top (Components README).
+  - An app that already carries its own `bwc.*` translations keeps them; they win where merged on top.
+  - The default placeholders of `b-select` (searchable), `b-multi-select` ("Select...") and `b-inline-edit` ("Click to
+    edit") were fixed English with no key. They come from `bwc.select.placeholder`, `bwc.multiSelect.placeholder` and
+    `bwc.inlineEdit.placeholder` now (3 new `en.json` keys); a `placeholder` attribute still wins.
+  - Not covered: the date pickers' month and day names (TASK-1026).
 
 ## v0.5.10 — 2026-11-27
 

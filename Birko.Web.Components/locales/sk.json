@@ -1,0 +1,390 @@
+{
+  "bwc": {
+    "common": {
+      "close": "Zavrieť",
+      "confirm": "Potvrdiť",
+      "cancel": "Zrušiť",
+      "copy": "Kopírovať",
+      "copied": "Skopírované!",
+      "expand": "Rozbaliť",
+      "collapse": "Zbaliť",
+      "remove": "Odstrániť",
+      "dismiss": "Zavrieť",
+      "undo": "Späť",
+      "clear": "Vymazať",
+      "loading": "Načítava sa",
+      "search": "Hľadať",
+      "actions": "Akcie",
+      "empty": "Zatiaľ tu nič nie je",
+      "noData": "Žiadne dáta",
+      "error": "Chyba",
+      "pending": "Čakajúce"
+    },
+    "toast": {
+      "actionAvailable": "{action} je k dispozícii."
+    },
+    "stat": {
+      "up": "vzrástlo",
+      "down": "kleslo",
+      "flat": "bez zmeny"
+    },
+    "tour": {
+      "next": "Ďalej",
+      "back": "Späť",
+      "skip": "Preskočiť",
+      "done": "Hotovo"
+    },
+    "palette": {
+      "title": "Paleta príkazov",
+      "placeholder": "Hľadať príkazy, stránky, akcie…",
+      "escClose": "na zatvorenie",
+      "searching": "Hľadám…",
+      "noResults": "Žiadne výsledky",
+      "typeToSearch": "Začnite písať…",
+      "navigate": "Navigovať",
+      "select": "Vybrať",
+      "resultsCount": {
+        "one": "{count} výsledok",
+        "few": "{count} výsledky",
+        "many": "{count} výsledku",
+        "other": "{count} výsledkov"
+      }
+    },
+    "breadcrumb": {
+      "label": "Navigačná cesta"
+    },
+    "confirm": {
+      "title": "Potvrdiť",
+      "confirmText": "Potvrdiť",
+      "cancelText": "Zrušiť"
+    },
+    "dialog": {
+      "confirmTitle": "Potvrdenie",
+      "noticeTitle": "Upozornenie",
+      "promptTitle": "Zadanie",
+      "chooseTitle": "Výber",
+      "formTitle": "Podrobnosti",
+      "ok": "OK",
+      "cancel": "Zrušiť",
+      "delete": "Odstrániť",
+      "save": "Uložiť",
+      "required": "Vyplňte toto pole."
+    },
+    "chat": {
+      "placeholder": "Napíšte správu...",
+      "send": "Odoslať",
+      "empty": "Zatiaľ žiadne správy",
+      "typing": "Píše",
+      "sending": "Odosiela sa...",
+      "failed": "Nepodarilo sa. Kliknite pre opakovanie."
+    },
+    "pagination": {
+      "title": "Stránkovanie",
+      "items": {
+        "one": "položka",
+        "few": "položky",
+        "many": "položky",
+        "other": "položiek"
+      },
+      "page": "Strana",
+      "of": "z",
+      "perPage": "/ strana",
+      "prev": "Predchádzajúca strana",
+      "next": "Nasledujúca strana",
+      "pageSize": "Veľkosť stránky"
+    },
+    "ribbon": {
+      "title": "Pás modulov",
+      "openNav": "Otvoriť navigačné menu",
+      "expand": "Rozbaliť pás",
+      "collapse": "Zbaliť pás",
+      "pin": "Pripnúť pás",
+      "unpin": "Odopnúť pás",
+      "navigation": "Navigácia",
+      "moreOptions": "Ďalšie možnosti: {label}",
+      "quickAccess": "Panel s nástrojmi Rýchly prístup",
+      "qatCustomize": "Prispôsobiť panel s nástrojmi Rýchly prístup",
+      "qatAdd": "Pridať na panel s nástrojmi Rýchly prístup",
+      "qatRemove": "Odobrať z panela s nástrojmi Rýchly prístup",
+      "qatReset": "Obnoviť predvolené",
+      "launcher": "Ďalšie možnosti: {label}",
+      "galleryAll": "Zobraziť všetko: {label}",
+      "galleryPrev": "Predchádzajúce možnosti",
+      "galleryNext": "Ďalšie možnosti",
+      "galleryMore": "Viac",
+      "scrollTabsLeft": "Posunúť karty doľava",
+      "scrollTabsRight": "Posunúť karty doprava"
+    },
+    "sidebar": {
+      "title": "Hlavná navigácia",
+      "expand": "Rozbaliť bočný panel",
+      "collapse": "Zbaliť bočný panel"
+    },
+    "fileUpload": {
+      "max": "Max",
+      "drop": "Pustením ich nahráte",
+      "dropMore": "Presuňte sem ďalšie súbory alebo kliknite a vyberte ich",
+      "dropEmpty": "Presuňte sem súbory alebo kliknite a vyberte ich",
+      "browse": "Vybrať súbory",
+      "tooLarge": "Súbor je príliš veľký",
+      "uploadFailed": "Nahrávanie zlyhalo",
+      "networkError": "Chyba siete"
+    },
+    "markdown": {
+      "split": "Rozdelené",
+      "source": "Zdroj",
+      "preview": "Náhľad"
+    },
+    "search": {
+      "placeholder": "Hľadať...",
+      "clear": "Vymazať vyhľadávanie"
+    },
+    "carousel": {
+      "carousel": "karusel",
+      "slide": "snímka",
+      "slideLabel": "{index} z {count}",
+      "previous": "Predchádzajúca snímka",
+      "next": "Ďalšia snímka",
+      "goTo": "Snímka {index}",
+      "status": "Snímka {index} z {count}",
+      "pause": "Zastaviť automatické prehrávanie",
+      "play": "Spustiť automatické prehrávanie"
+    },
+    "gallery": {
+      "previous": "Predchádzajúci obrázok",
+      "next": "Ďalší obrázok",
+      "images": "Obrázky",
+      "image": "Obrázok {index}",
+      "zoom": "Zväčšiť obrázok",
+      "zoomCount": "{index} / {count}",
+      "status": "Obrázok {index} z {count}: {name}"
+    },
+    "qtyStepper": {
+      "decrement": "Znížiť",
+      "increment": "Zvýšiť",
+      "decrementNamed": "Znížiť {label}",
+      "incrementNamed": "Zvýšiť {label}"
+    },
+    "rating": {
+      "star": "{value} z {max}",
+      "readonly": "Hodnotenie {value} z {max}",
+      "none": "Bez hodnotenia"
+    },
+    "input": {
+      "clear": "Vymazať"
+    },
+    "inlineEdit": {
+      "placeholder": "Kliknutím upravíte"
+    },
+    "select": {
+      "placeholder": "Vyberte...",
+      "create": "Vytvoriť „{value}“",
+      "created": "Vytvorené: „{value}“",
+      "noMatches": "Žiadne zhody"
+    },
+    "country": {
+      "groupEu": "EÚ"
+    },
+    "multiSelect": {
+      "placeholder": "Vyberte...",
+      "noMatches": "Žiadne zhody",
+      "search": "Hľadať...",
+      "remove": "Odobrať",
+      "options": "Možnosti"
+    },
+    "date": {
+      "placeholder": "RRRR-MM-DD",
+      "dialog": "Vyberte dátum",
+      "prevMonth": "Predchádzajúci mesiac",
+      "nextMonth": "Nasledujúci mesiac",
+      "prevYear": "Predchádzajúci rok",
+      "nextYear": "Nasledujúci rok"
+    },
+    "datetime": {
+      "placeholder": "RRRR-MM-DD HH:mm",
+      "today": "Dnes",
+      "now": "Teraz",
+      "dialog": "Vyberte dátum a čas"
+    },
+    "time": {
+      "placeholder": "HH:mm",
+      "dialog": "Vyberte čas",
+      "hours": "Hodiny",
+      "minutes": "Minúty",
+      "hourUp": "Zvýšiť hodiny",
+      "hourDown": "Znížiť hodiny",
+      "minuteUp": "Zvýšiť minúty",
+      "minuteDown": "Znížiť minúty"
+    },
+    "colorPicker": {
+      "swatch": "Vybrať farbu",
+      "placeholder": "#RRGGBB",
+      "alpha": "Nepriehľadnosť"
+    },
+    "daterange": {
+      "placeholderStart": "Dátum od",
+      "placeholderEnd": "Dátum do",
+      "apply": "Použiť",
+      "presets": "Predvoľby",
+      "dialog": "Vyberte dátumy",
+      "nightsCount": {
+        "one": "{count} noc",
+        "few": "{count} noci",
+        "many": "{count} noci",
+        "other": "{count} nocí"
+      },
+      "daysCount": {
+        "one": "{count} deň",
+        "few": "{count} dni",
+        "many": "{count} dňa",
+        "other": "{count} dní"
+      },
+      "preset": {
+        "today": "Dnes",
+        "yesterday": "Včera",
+        "last7days": "Posledných 7 dní",
+        "last30days": "Posledných 30 dní",
+        "thisWeek": "Tento týždeň",
+        "thisMonth": "Tento mesiac",
+        "lastMonth": "Minulý mesiac",
+        "thisYear": "Tento rok"
+      }
+    },
+    "sortable": {
+      "empty": "Zatiaľ tu nič nie je.",
+      "hint": "Stlačte medzerník, aby ste položku zdvihli a presunuli.",
+      "roleDescription": "presúvateľná položka",
+      "handle": "{label}, pozícia {position} z {count}",
+      "remove": "Odobrať {label}",
+      "limit": "Zobrazuje sa len prvých {limit}",
+      "pickedUp": "Položka {label} zdvihnutá, pozícia {position} z {count}. Šípky ju presúvajú, medzerník ju položí, Escape zruší.",
+      "position": "{label}, pozícia {position} z {count}.",
+      "dropped": "Položka {label} položená na pozícii {position} z {count}.",
+      "unchanged": "Položka {label} položená, stále na pozícii {position} z {count}.",
+      "cancelled": "Zrušené. Položka {label} je späť na pozícii {position} z {count}.",
+      "first": "Položka {label} je už prvá.",
+      "last": "Položka {label} je už posledná.",
+      "moved": "Položka {label} presunutá na pozíciu {position} z {count}.",
+      "dragCancelled": "Presun zrušený.",
+      "removed": "Odobraté: {label}. Zostáva {count}."
+    },
+    "sortablePicker": {
+      "placeholder": "Vyhľadajte a pridajte…",
+      "add": "Pridať",
+      "results": "Výsledky vyhľadávania",
+      "count": "{count} z {max}",
+      "searching": "Vyhľadáva sa…",
+      "searchFailed": "Vyhľadávanie zlyhalo. Skúste to znova.",
+      "noResults": "Nič nezodpovedá „{query}“.",
+      "inList": "V zozname, č. {position}",
+      "duplicate": "Položka {label} už je v zozname, na pozícii {position}.",
+      "full": "Zoznam má najviac {max}. Odoberte jednu položku, aby ste pridali {label}.",
+      "over": "Použije sa len prvých {max}. Ostatné odoberte, alebo potiahnite požadované nad čiaru.",
+      "added": "Pridané: {label}, pozícia {position} z {count}."
+    },
+    "dataTable": {
+      "selected": "vybraných",
+      "selectAll": "Vybrať všetky riadky",
+      "selectRow": "Vybrať riadok",
+      "actions": "Akcie",
+      "bulkActions": "Hromadné akcie",
+      "clearSelection": "Zrušiť výber",
+      "selectAllMatching": "Vybrať všetkých {count} zodpovedajúcich",
+      "onlyThisPage": "Len vybrané",
+      "moreActions": "Ďalšie akcie",
+      "selectionCleared": "Výber zrušený",
+      "confirmDefault": "Naozaj?"
+    },
+    "kanban": {
+      "locked": "Zamknuté",
+      "lockedOut": "{column} je zamknutý: jeho karty sa nedajú presúvať.",
+      "lockedIn": "{column} je zamknutý: karty doň nemožno presunúť.",
+      "boardLocked": "Tabuľa je zamknutá: jej karty sa nedajú presúvať.",
+      "refused": "Túto kartu tam nemožno presunúť.",
+      "noColumn": "Týmto smerom ju neprijme žiadny stĺpec ({columns} ju neprijme).",
+      "skipped": "Preskočené: {columns}.",
+      "inLane": "{column}, {lane}, pozícia {position}.",
+      "reorderOff": "V stĺpci {column} je zmena poradia vypnutá.",
+      "noLane": "Týmto smerom ju neprijme žiadna dráha ({lanes} ju neprijme).",
+      "laneTag": "Dráha: {lane}. Zmeniť dráhu",
+      "laneMenu": "Zmeniť dráhu",
+      "cardControls": "Klávesom Tab sa dostanete k jej tlačidlám a poliam.",
+      "cardCount": {
+        "one": "{count} karta",
+        "few": "{count} karty",
+        "many": "{count} karty",
+        "other": "{count} kariet"
+      }
+    },
+    "treeMenu": {
+      "hint": "Stlačením medzerníka položku zdvihnete a môžete ju presunúť.",
+      "roleDescription": "presúvateľná položka",
+      "grip": "{label}, pozícia {position} z {count}",
+      "inParent": "v {parent}",
+      "atTop": "na najvyššej úrovni",
+      "pickedUp": "Položka {label} zdvihnutá, pozícia {position} z {count} {where}. Šípkami ju presuniete, šípkou vpravo a vľavo zmeníte nadradenú položku, medzerníkom ju položíte, Escape zruší.",
+      "position": "{label}, pozícia {position} z {count} {where}.",
+      "first": "Položka {label} je už prvá {where}.",
+      "last": "Položka {label} je už posledná {where}.",
+      "noneAbove": "Nad položkou {label} nie je nič, do čoho by sa dala presunúť.",
+      "atTopAlready": "Položka {label} je už na najvyššej úrovni.",
+      "dropped": "Položka {label} položená na pozíciu {position} z {count} {where}.",
+      "unchanged": "Položka {label} položená, stále na pozícii {position} z {count} {where}.",
+      "cancelled": "Zrušené. Položka {label} je späť na pozícii {position} z {count} {where}.",
+      "moved": "Položka {label} presunutá na pozíciu {position} z {count} {where}.",
+      "movedInto": "Položka {label} presunutá do {parent}.",
+      "dragCancelled": "Presun zrušený.",
+      "moveUp": "Posunúť vyššie",
+      "moveDown": "Posunúť nižšie",
+      "sortOrder": "Poradie položky {label}"
+    },
+    "jsonDiff": {
+      "title": "Rozdiel JSON",
+      "titleXml": "Rozdiel XML",
+      "sideA": "A",
+      "sideB": "B",
+      "root": "koreň",
+      "viewTree": "Strom",
+      "viewSplit": "Vedľa seba",
+      "onlyChanges": "Len zmeny",
+      "noData": "Nie je čo porovnať",
+      "noDifferences": "Žiadne rozdiely",
+      "empty": "(prázdne)",
+      "parseError": "{side}: chyba pri čítaní JSON: {message}",
+      "notXml": "{side}: nie je XML",
+      "countAdded": "Pridané: {count}",
+      "countRemoved": "Odobrané: {count}",
+      "countChanged": "Zmenené: {count}",
+      "changeCount": {
+        "one": "({count} zmena)",
+        "other": "(zmien: {count})"
+      },
+      "statusAdded": "pridané",
+      "statusRemoved": "odobrané",
+      "statusChanged": "zmenené",
+      "statusModified": "obsahuje zmeny",
+      "statusIgnored": "ignorované"
+    }
+  },
+  "common": {
+    "yes": "Áno",
+    "no": "Nie",
+    "module": "Modul",
+    "navigation": "Navigácia",
+    "required": "{label} je povinné",
+    "requiredNoLabel": "Vyplňte toto pole.",
+    "badDecimal": "Zadajte číslo.",
+    "rangeUnderflow": "Hodnota musí byť {min} alebo viac.",
+    "rangeOverflow": "Hodnota musí byť {max} alebo menej.",
+    "stepMismatch": "Hodnota musí byť násobkom {step}.",
+    "minLength": "{label} musí mať aspoň {value} znakov",
+    "maxLength": "{label} môže mať maximálne {value} znakov",
+    "min": "{label} musí byť aspoň {value}",
+    "max": "{label} musí byť maximálne {value}",
+    "range": "{label} musí byť medzi {min} a {max}",
+    "invalidFormat": "{label} má neplatný formát",
+    "invalidEmail": "Neplatná emailová adresa",
+    "invalidValue": "{label} je neplatné",
+    "mustMatch": "{label} sa musí zhodovať s {value}"
+  }
+}

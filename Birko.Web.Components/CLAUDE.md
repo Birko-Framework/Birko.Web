@@ -24,7 +24,7 @@ src/
 │                    # choose/promptForm/busy/notify — a lean subpath over the components below
 ├── nav/             # b-sidebar, b-breadcrumb, b-ribbon, b-tree-menu
 ├── command/         # b-command-palette, command-provider
-├── locales/         # en.json (canonical bwc.* keys)
+├── locales/         # en.json (canonical bwc.* keys), sk.json, cs.json
 ├── shared-styles.ts # Pre-parsed CSSStyleSheet objects
 ├── shared-styles.css# Source CSS with @sheet sections
 └── dom-utils.ts     # Shared markup/keyboard helpers: escapeHtml/escapeAttr, isActivationKey, rovingIndex
@@ -601,10 +601,14 @@ the same thing — `FormControlComponent.requiredMessage()` resolves `common.req
 `b-form`'s `required` rule, so one registration translates both layers and they cannot disagree.
 **New validation messages go in `common.*`; everything else goes in `bwc.*`.**
 
-The canonical English key set is shipped at `locales/en.json` — copy it as a starter for other locales.
+The canonical English key set is `locales/en.json`; `sk.json` and `cs.json` ship beside it (TASK-782).
 A key goes in en.json at exactly the path `src/` reads it: the playground's `locale-keys-check.mjs` fails on a key
 `src/` reads that en.json lacks, and on an en.json key nothing reads (TASK-765: b-json-diff's block sat inside
 `bwc.daterange`'s braces, so it never translated and nothing said so).
+**A new en.json key is translated in the same change, in every bundle beside it:** the same check fails on a key a
+translation lacks, a key only a translation has, a `{placeholder}` that differs, and plural forms without `other`.
+Slovak and Czech wording: an announcement that agrees with `{label}` names the noun first ("Položka {label}
+zdvihnutá…"), because `{label}` is the user's own text and its gender is unknown (the user's decision, 2026-11-29).
 
 **Control-side validation messages are i18n'd, not just overridable.** `b-input`'s decimal-mode messages
 (`common.badDecimal` / `.rangeUnderflow` / `.rangeOverflow` / `.stepMismatch`) and
