@@ -986,7 +986,9 @@ success a `bws.common.restored` toast and a reload (`_afterRestore(id)`), on fai
 stays gone. A delete started from the keyboard moves focus to Undo, since its row (and the control) is gone. An Undo
 pressed from the keyboard puts focus back after the reload (TASK-989): on the restored row when the table's rows are
 focusable (`clickableRows`); on the table's tab-stop row when the restored one is not shown (another page, filtered
-out); otherwise on the page itself, so Tab carries on from the top of the page. Never on `<body>`.
+out); otherwise on the page itself, so Tab carries on from the top of the page. Never on `<body>`. Closing the toast with
+its × from the keyboard, without Undo, puts focus on the table's tab-stop row, else the page, the same way (TASK-974).
+The toast cannot time out while it holds focus.
 
 - `deleteMode: 'undo'` **without** `restoreDeleted` throws when the page connects. There is no fallback to an Undo
   that only redraws the row.

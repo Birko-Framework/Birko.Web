@@ -1126,7 +1126,8 @@ Use for local data (detail sub-tables, dashboard, preview). For server-side pagi
 
 **Putting focus on a row (TASK-989).** `focusRow(id)` focuses that row and makes it the tab stop; `focusTabStop()`
 focuses the row holding the tab stop. Both need `clickable-rows` and return `false` when no such row is rendered.
-`b-data-table.focusRow(id)` tries the row, then the tab stop.
+`b-data-table.focusRow(id)` tries the row, then the tab stop; `b-data-table.focusTabStop()` only the tab stop
+(TASK-974).
 
 **Opening a row by keyboard (`clickable-rows`).** Set it when `row-click` opens something. The rows then join the
 keyboard order as one tab stop (the row last focused, else the active row, else the first), with a visible focus
@@ -1844,6 +1845,13 @@ const item = toast.show('Invoice archived', 'success', undefined, {
   action: { onClick: () => api.post(`api/invoices/${id}/unarchive`) },
 });
 item.focusAction(); // only when the control that had focus is gone (e.g. its row was removed)
+
+// Where keyboard focus goes if the toast is closed (its ×) while it holds focus and its action did not run (TASK-974).
+// Without it focus falls to <body>. Not called for a pointer user, nor when focus is already somewhere else.
+toast.show('Invoice archived', 'success', undefined, {
+  action: { onClick: () => api.post(`api/invoices/${id}/unarchive`) },
+  onFocusLost: () => table.focusTabStop(),
+});
 ```
 
 The message and `icon` are **text**: markup in them is shown, never parsed, so a server error or a user-supplied

@@ -52,6 +52,14 @@ interchangeable for consumers.
   - The four fixed English texts are now strings, `bwc.kanban.pickedUp`, `inColumn`, `dropped` and `cancelled`, each
     with a `label-*` override.
   - Playground backport-smoke reads the region after each key (505).
+- **Closing an undo toast from the keyboard no longer drops focus to the top of the page** — Birko TASK-974, found at
+  TASK-545's keyboard test. A keyboard delete puts focus on the toast's Undo; pressing its × then left focus on `<body>`.
+  - `toast.show(…, { onFocusLost })`: called when the toast is closed while it holds keyboard focus and its action did
+    not run. A pointer user's focus is left alone.
+  - `base-crud-page` passes one for its undo-delete toast: the table's tab-stop row, else the page (TASK-989's fallback).
+  - New `b-data-table.focusTabStop()`.
+  - Undo itself was already handled by TASK-989 (v0.5.5), and a toast that holds focus never times out.
+  - Playground `keyboard-check` (254).
 
 ## v0.5.10 — 2026-11-27
 

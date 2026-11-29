@@ -411,6 +411,12 @@ export class BDataTable extends BaseComponent {
     return table.focusRow(String(id)) || table.focusTabStop();
   }
 
+  /** Focus the row holding the table's tab stop (TASK-974). Returns `false` when no row can take focus. */
+  focusTabStop(): boolean {
+    const table = this.$('b-table') as (HTMLElement & { focusTabStop?(): boolean }) | null;
+    return table?.focusTabStop?.() ?? false;
+  }
+
   // ── Selection API ──
 
   getSelected(): string[] { return [...this._selected]; }

@@ -15,6 +15,12 @@ export interface ToastAction {
 
 export interface ToastShowOptions {
   action?: ToastAction;
+  /**
+   * Where keyboard focus goes when the toast is closed while it holds focus (its ×, or `remove()`) and its action did
+   * not run (TASK-974). Without it focus falls to `<body>`, and a keyboard user is back at the top of the page. Called
+   * only when focus would otherwise be lost. A toast cannot time out while it holds focus: its timer is paused.
+   */
+  onFocusLost?: () => void;
 }
 
 export interface NotifyOptions {
@@ -200,7 +206,7 @@ class ToastManager {
     }
   }
 
-  private _add(container: HTMLElement, message: string, variant: ToastVariant, durationMs: number, href?: string, icon?: string, action?: ToastAction): BToastItem {
+  private _add(container: HTMLElement, message: string, variant: ToastVariant, durationMs: number, href?: string, icon?: string, action?: ToastAction, onFocusLost?: () => void): BToastItem {
     const el = document.createElement('b-toast-item') as BToastItem;
     el.setAttribute('variant', variant);
     el.setAttribute('message', message);
@@ -208,6 +214,7 @@ class ToastManager {
     if (icon) el.setAttribute('icon', icon);
     // A property, not an attribute: a callback cannot be serialised. Set before connecting so the first render has it.
     if (action) el.action = action;
+    if (onFocusLost) el.onFocusLost = onFocusLost;
     container.appendChild(el);
     el.autoDismiss(durationMs);
     this._announce(this._announcement(message, action), variant === 'error');
@@ -219,9 +226,9 @@ class ToastManager {
    * `durationMs` defaults to 4 s, or 10 s when the toast carries an `action`.
    */
   show(message: string, variant: ToastVariant = 'info', durationMs?: number, options: ToastShowOptions = {}): BToastItem {
-    const { action } = options;
+    const { action, onFocusLost } = options;
     return this._add(this._ensureContainer('b-toast-system', this._systemPosition), message, variant,
-      durationMs ?? (action ? ACTION_DURATION_MS : 4000), undefined, undefined, action);
+      durationMs ?? (action ? ACTION_DURATION_MS : 4000), undefined, undefined, action, onFocusLost);
   }
 
   success(msg: string) { this.show(msg, 'success'); }
@@ -247,6 +254,10 @@ export class BToastItem extends BaseComponent {
 
   /** The toast's action button, if any. Set before the item is connected. */
   action: ToastAction | null = null;
+  /** Called when the item is removed while it holds focus and its action did not run (TASK-974). */
+  onFocusLost: (() => void) | null = null;
+  /** Its action ran: whoever ran it owns focus from here (base-crud-page puts it on the restored row). */
+  private _acted = false;
 
   private _remaining = 0;
   private _deadline = 0;
@@ -277,6 +288,23 @@ export class BToastItem extends BaseComponent {
     this._remaining = 0;
     this.classList.add('fade-out');
     setTimeout(() => this.remove(), 300);
+  }
+
+  /**
+   * Removed while it held keyboard focus, the item hands focus to {@link onFocusLost} instead of letting it fall to
+   * `<body>` (TASK-974). A pointer user's focus is left alone, as at the start of an undo-delete. Read before removal:
+   * once the item is out of the tree, nothing in it is focused any more.
+   */
+  remove(): void {
+    const handOff = !this._acted && this.onFocusLost !== null
+      && this.shadowRoot?.activeElement?.matches(':focus-visible') === true;
+    super.remove();
+    if (!handOff) return;
+    const fn = this.onFocusLost!;
+    queueMicrotask(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body) fn();
+    });
   }
 
   /** Move focus to the action button. Returns false when the toast has none. */
@@ -366,6 +394,7 @@ export class BToastItem extends BaseComponent {
     if (actionBtn && action) this.listen(actionBtn, 'click', (e: Event) => {
       e.stopPropagation();
       // Dismissed first, so a slow callback cannot be started twice. A throw is reported, never swallowed.
+      this._acted = true;
       this.dismiss();
       Promise.resolve().then(() => action.onClick()).catch((err) => console.error('b-toast: action threw', err));
     });
