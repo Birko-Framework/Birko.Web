@@ -4,6 +4,10 @@ import type { Router } from './router.js';
  * TASK-602 — the values a form mounted with, compared by value with what it holds now. Typing a value and typing it back
  * reads as clean, and there is no per-field bookkeeping: a page snapshots the model it renders, and asks
  * {@link isDirty} with the model it would save. {@link reset} after a save, so leaving a saved form does not prompt.
+ *
+ * Take the baseline from the model, **not by reading the controls back after render**: a `b-*` input fills in after the
+ * page's first render, so a baseline read too early differs from the filled form and an untouched form asks (Reps
+ * TASK-151, on the device).
  */
 export class FormBaseline<T> {
   private _snapshot: string;

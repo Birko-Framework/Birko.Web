@@ -159,10 +159,13 @@ Consumers in `Birko.Web.Components`: the 15 value-bearing `b-*` inputs. See that
 - `:param` segments extracted to `match.params`
 - `router.onNavigate()` fires on every route change — clean up on `onUnmount()`
 - **Leave guard (TASK-602):** `setLeaveGuard(fn)` holds one guard, asked in `_onHashChange` before `_resolve`. A refused
-  change is put back with `history.replaceState` (fires no `hashchange`, so the page is not re-rendered); a confirmed one
-  is re-dispatched as a synthetic `HashChangeEvent` so every other listener (a shell's nav highlight) sees it. A
-  `hashchange` listener that reads `location.hash` must read it in a microtask, after the router has put a refused change
-  back (`BMobileAppShell.syncActive` does). Pages use `guardUnsavedChanges` + `FormBaseline` (`router/unsaved-changes.ts`),
+  change is **undone through history, never rewritten**: `_resolve` stamps each entry's position into `history.state`
+  (`birkoRouterIndex`), a change that lands on an unstamped entry (a link, a tap) is undone with `history.back()`, a
+  stamped one (back / forward) with `history.go()` by the difference, and leaving redoes it. The first version put the
+  address back with `replaceState`, and Reps' phone pass measured what that costs: a refused tap left a duplicate entry,
+  so the next back press did nothing visible, and the bottom nav stayed lit on the refused tab (a listener registered
+  before the router's reads the hash in its own microtask checkpoint). The undo is a real `hashchange`, so every listener
+  follows it with no special reading. `navigate()` asks before it pushes, so a refusal adds no entry. Pages use `guardUnsavedChanges` + `FormBaseline` (`router/unsaved-changes.ts`),
   never `window.confirm` (TASK-062). Playground `leave-guard-check.mjs` covers it
 
 ### i18n rules

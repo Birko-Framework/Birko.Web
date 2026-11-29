@@ -21,15 +21,25 @@ export interface RouteMatch {
  */
 export type LeaveGuard = () => boolean | Promise<boolean>;
 
+/** The `history.state` key the router stamps each entry's position under (TASK-602). */
+const INDEX_KEY = 'birkoRouterIndex';
+
 export class Router {
   private _routes: Route[] = [];
   private _outlet: HTMLElement | null = null;
   private _currentMatch: RouteMatch | null = null;
   private _onNavigate: ((match: RouteMatch | null) => void) | null = null;
   private _leaveGuard: LeaveGuard | null = null;
-  /** The hash the current page was resolved for; a refused leave puts it back. */
+  /** The hash the current page was resolved for; a refused leave goes back to it. */
   private _settledHash: string = window.location.hash;
-  /** True while a leave guard is being asked, so a second change meanwhile is put back, not asked again. */
+  /**
+   * The position of the current page's history entry, stamped into `history.state` as {@link INDEX_KEY} when it
+   * resolves. A refused change reads the stamp of the entry it landed on: none means a new entry (a link, a typed
+   * address), undone with `history.back()`; another number means the back or forward button, undone with
+   * `history.go()` by the difference.
+   */
+  private _settledIndex = 0;
+  /** True while a leave guard is being asked, so a second change meanwhile is undone, not asked again. */
   private _asking = false;
 
   constructor(routes: Route[], outlet: HTMLElement | string) {
@@ -41,9 +51,21 @@ export class Router {
     window.addEventListener('hashchange', () => void this._onHashChange());
   }
 
-  /** Programmatic navigation. A registered leave guard is asked, as for a link or the back button. */
+  /**
+   * Programmatic navigation. With a leave guard registered it is asked **before** anything changes, so a refusal leaves
+   * the address and the history as they were.
+   */
   navigate(path: string): void {
-    window.location.hash = '#' + path;
+    const guard = this._leaveGuard;
+    if (!guard || '#' + path === window.location.hash) {
+      window.location.hash = '#' + path;
+      return;
+    }
+    void this._ask(guard).then((leave) => {
+      if (!leave) return;
+      this._leaveGuard = null;
+      window.location.hash = '#' + path;
+    });
   }
 
   /**
@@ -61,38 +83,61 @@ export class Router {
   }
 
   /**
-   * A hash change from a link, `navigate()`, the back button or a gesture. With a leave guard registered, the address is
-   * first put back to the page being left (`history.replaceState` fires no `hashchange` and re-renders nothing), so the
-   * page and its input stay while the guard asks; leaving then goes to the requested hash. A hash router learns of a
-   * change after it, so a refused back press leaves one extra history entry behind; the page itself is kept.
+   * A hash change from a link, the bottom nav, the back or forward button, or a gesture. With a leave guard registered,
+   * a hash router learns of the change after it, so it is **undone through history** before the guard asks: a new entry
+   * with `history.back()` (the refused page stays a forward entry), a back or forward step with `history.go()` by the
+   * difference. Nothing is rewritten, so the history never holds a duplicate entry and the next back press goes where
+   * it should; the undo is a real `hashchange`, so a shell's nav highlight follows it. The page is not re-rendered.
+   * Leaving then redoes the change. A page left with `location.replace` reads as a new entry: undoing it goes back one
+   * entry too far.
    */
   private async _onHashChange(): Promise<void> {
     const requested = window.location.hash;
     if (requested === this._settledHash) return;
-    if (this._asking) {
-      history.replaceState(history.state, '', this._settledHash || '#/');
-      return;
-    }
     const guard = this._leaveGuard;
-    if (!guard) {
+    if (!guard && !this._asking) {
       await this._resolve();
       return;
     }
-    history.replaceState(history.state, '', this._settledHash || '#/');
+    const stamp = this._stampOf(history.state);
+    const delta = stamp === null ? -1 : this._settledIndex - stamp;   // the step that undoes it
+    history.go(delta === 0 ? -1 : delta);
+    if (this._asking || !guard) return;   // one question at a time: a second change meanwhile is only undone
+    await this._arrivedAt(this._settledHash);
+    if (!await this._ask(guard)) return;
+    this._leaveGuard = null;
+    if (stamp === null) window.location.hash = requested;   // a new entry again, in place of the refused one
+    else history.go(-delta);
+  }
+
+  /** Asks `guard`, one question at a time. */
+  private async _ask(guard: LeaveGuard): Promise<boolean> {
     this._asking = true;
-    let leave = false;
     try {
-      leave = await guard();
+      return await guard();
     } finally {
       this._asking = false;
     }
-    if (!leave) return;
-    this._leaveGuard = null;
-    const from = window.location.href;
-    history.replaceState(history.state, '', requested);
-    // A hashchange of its own, so this router resolves (its guard is cleared) and every other listener (a shell's nav
-    // highlight) sees the move as it would any other; replaceState alone fires none.
-    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: from, newURL: window.location.href }));
+  }
+
+  /** Settles once the address is `hash` again (the undo is a history step, so it lands after a task), or after 1 s. */
+  private _arrivedAt(hash: string): Promise<void> {
+    return new Promise((resolve) => {
+      if (window.location.hash === hash) { resolve(); return; }
+      const done = (): void => {
+        if (window.location.hash !== hash) return;
+        window.removeEventListener('hashchange', done);
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(() => { window.removeEventListener('hashchange', done); resolve(); }, 1000);
+      window.addEventListener('hashchange', done);
+    });
+  }
+
+  private _stampOf(state: unknown): number | null {
+    const v = state !== null && typeof state === 'object' ? (state as Record<string, unknown>)[INDEX_KEY] : undefined;
+    return typeof v === 'number' ? v : null;
   }
 
   /** Get the current route match. */
@@ -117,6 +162,15 @@ export class Router {
 
   private async _resolve(): Promise<void> {
     this._settledHash = window.location.hash;
+    // Stamp the entry with its position (TASK-602): kept from an earlier visit (back, forward, reload), else the one
+    // after the page it was reached from. replaceState keeps the address and fires nothing.
+    const state: unknown = history.state;
+    const stamp = this._stampOf(state);
+    this._settledIndex = stamp ?? this._settledIndex + 1;
+    if (stamp === null) {
+      const merged = state !== null && typeof state === 'object' ? { ...(state as object) } : {};
+      history.replaceState({ ...merged, [INDEX_KEY]: this._settledIndex }, '');
+    }
     const raw = window.location.hash.slice(1) || '/';
     const qIdx = raw.indexOf('?');
     const hash = qIdx === -1 ? raw : raw.slice(0, qIdx);
