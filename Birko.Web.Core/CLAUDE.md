@@ -38,7 +38,8 @@ src/
 │   ├── action-queue.ts      # ActionQueue — offline mutation queue (built on storage/idb)
 │   └── sync-manager.ts      # SyncManager — drains the queue when back online
 └── router/
-    └── router.ts            # Router, Route, link()
+    ├── router.ts            # Router, Route, link(), leave guard
+    └── unsaved-changes.ts   # FormBaseline, guardUnsavedChanges (TASK-602)
 ```
 
 ## Key rules
@@ -137,6 +138,14 @@ Consumers in `Birko.Web.Components`: the 15 value-bearing `b-*` inputs. See that
   `POST`), otherwise `dead`. Never resend a plain `POST` or a `PATCH` on recovery — "may have landed" is the user's
   call. The lock (`navigator.locks`, `birko-sync:<queue name>`) is also what stops two tabs sending the same
   pending action, which they did before it; a fake queue in a test needs `getAll()` and `name`, or `locks: null`
+- **`SyncManager` never writes back a row it read earlier with a plain `update()`** (TASK-605). `update()` is a
+  `put`, so a row a superseding enqueue deleted in between came back: the replaced write was retried, made dead or
+  reported as a conflict, after the newer one. Every status change after a read goes through
+  `ActionQueue.updateIfPresent` (read and put in one transaction), and `_fail` answers `superseded` when the row is gone,
+  which neither holds the entity nor notifies. A superseding enqueue is one `readwrite` transaction driven by request
+  callbacks, not awaits, so it cannot commit between its deletes and its add. The drain loops until nothing new is due,
+  so a write enqueued during it goes after what was in flight; a fake queue in a test also needs `updateIfPresent` and
+  `onEnqueue`. Playground `sync-supersede-smoke`
 
 ### Diff rules
 - `diffJson` is pure: no DOM, no globals, and it does not mutate its inputs. Keep it that way. It runs in tests and
@@ -157,6 +166,15 @@ Consumers in `Birko.Web.Components`: the 15 value-bearing `b-*` inputs. See that
 - `guard?: () => boolean | string` — return `true` to allow, return a path string to redirect
 - `:param` segments extracted to `match.params`
 - `router.onNavigate()` fires on every route change — clean up on `onUnmount()`
+- **Leave guard (TASK-602):** `setLeaveGuard(fn)` holds one guard, asked in `_onHashChange` before `_resolve`. A refused
+  change is **undone through history, never rewritten**: `_resolve` stamps each entry's position into `history.state`
+  (`birkoRouterIndex`), a change that lands on an unstamped entry (a link, a tap) is undone with `history.back()`, a
+  stamped one (back / forward) with `history.go()` by the difference, and leaving redoes it. The first version put the
+  address back with `replaceState`, and Reps' phone pass measured what that costs: a refused tap left a duplicate entry,
+  so the next back press did nothing visible, and the bottom nav stayed lit on the refused tab (a listener registered
+  before the router's reads the hash in its own microtask checkpoint). The undo is a real `hashchange`, so every listener
+  follows it with no special reading. `navigate()` asks before it pushes, so a refusal adds no entry. Pages use `guardUnsavedChanges` + `FormBaseline` (`router/unsaved-changes.ts`),
+  never `window.confirm` (TASK-062). Playground `leave-guard-check.mjs` covers it
 
 ### i18n rules
 - A blank `I18n` instance is created at module load — components pick it up via `t(key, params?, fallback?)`

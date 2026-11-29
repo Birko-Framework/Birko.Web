@@ -123,10 +123,11 @@ alias: {
 Instead of hand-rendering `<b-confirm-dialog>` / `<b-modal>` and awaiting `el.show()`, call a function:
 
 ```ts
-import { confirm, confirmDelete, prompt, choose, promptForm, busy, alert, notify }
+import { confirm, confirmDelete, confirmDiscard, prompt, choose, promptForm, busy, alert, notify }
   from 'birko-web-components/dialogs';
 
 if (await confirmDelete('Delete this item?')) { /* … */ }
+if (await confirmDiscard()) { /* leave the unsaved form */ }   // Discard / Keep editing
 const name = await prompt('Your name?', { defaultValue: 'Ada' });        // string | null
 const fmt  = await choose('Export as', [{ label: 'PDF', value: 'pdf' }, { label: 'CSV', value: 'csv' }]);
 const data = await promptForm([{ name: 'email', type: 'email', label: 'Email', required: true }]);
@@ -140,7 +141,26 @@ This is a **lean subpath** — it pulls only the handful of components each help
 
 All built-in user-facing strings (labels, ARIA labels, button captions) use the unified i18n system from `birko-web-core`. Each component renders strings through `this.label(attrName, i18nKey, fallback, params?)` — explicit `label-*` attributes win over the global lookup, which in turn falls back to English.
 
-**Canonical key namespace:** `bwc.*` (Birko Web Components). The English bundle ships at `locales/en.json` — copy it as a starter for other locales. Examples: `bwc.common.close`, `bwc.palette.placeholder`, `bwc.pagination.prev`/`bwc.pagination.next`, `bwc.fileUpload.dropHint`, `bwc.toast.dismiss`.
+**Canonical key namespace:** `bwc.*` (Birko Web Components), plus the unprefixed `common.*` validation messages. Examples: `bwc.common.close`, `bwc.palette.placeholder`, `bwc.pagination.prev`/`bwc.pagination.next`, `bwc.fileUpload.dropHint`, `bwc.toast.dismiss`.
+
+**Shipped locales:** `locales/en.json`, `locales/sk.json` and `locales/cs.json` (TASK-782), each with every key. Slovak
+and Czech give plural forms (`one` / `few` / `many` / `other`) where English has one string; `t()` picks the form from
+`count`. The Playground's `locale-keys-check.mjs` fails when a key in `en.json` is missing from another bundle, a stale
+key remains, or a `{placeholder}` differs, so a new English string cannot ship untranslated.
+
+**Serving them.** `I18n.setLocale('sk')` fetches `<basePath>/sk.json` (`setBasePath`, default `/locales`), one file per
+locale. Serve the library's bundle there with your app's own keys merged on top, at build time, so the app's wording
+wins where it overrides a library string:
+
+```js
+// build step: wwwroot/locales/sk.json = the library's sk.json, then the app's locales/sk.json over it
+const lib = JSON.parse(readFileSync(`${BIRKO_WEB}/Birko.Web.Components/locales/sk.json`, 'utf8'));
+const app = JSON.parse(readFileSync('locales/sk.json', 'utf8'));
+writeFileSync('wwwroot/locales/sk.json', JSON.stringify(deepMerge(lib, app)));
+```
+
+The Playground's `build.js` does exactly this. Not driven by `bwc.*`: the date pickers' month and day names, which
+are English unless set through the picker's static `setLocale` or its `label-months` / `label-days` (TASK-1026).
 
 ```typescript
 import { useI18n, I18n } from 'birko-web-core';
@@ -1106,7 +1126,8 @@ Use for local data (detail sub-tables, dashboard, preview). For server-side pagi
 
 **Putting focus on a row (TASK-989).** `focusRow(id)` focuses that row and makes it the tab stop; `focusTabStop()`
 focuses the row holding the tab stop. Both need `clickable-rows` and return `false` when no such row is rendered.
-`b-data-table.focusRow(id)` tries the row, then the tab stop.
+`b-data-table.focusRow(id)` tries the row, then the tab stop; `b-data-table.focusTabStop()` only the tab stop
+(TASK-974).
 
 **Opening a row by keyboard (`clickable-rows`).** Set it when `row-click` opens something. The rows then join the
 keyboard order as one tab stop (the row last focused, else the active row, else the first), with a visible focus
@@ -1548,6 +1569,11 @@ lane changes nothing. By keyboard, `↑`/`↓` move within a lane and, at its ed
 column with reordering off they jump straight to the next lane. Lanes the move rule refuses are skipped and named, and
 the announcement says the column, lane and position (`bwc.kanban.inLane`, `reorderOff`, `noLane`).
 
+**Keyboard announcements (TASK-954).** Every keyboard step is written to the board's live region as it happens: picking
+up (`bwc.kanban.pickedUp`, `{card}`), each move (`inColumn` without lanes, `inLane` with them), the drop (`dropped`) and
+Escape (`cancelled`). Each has a `label-*` override (`label-picked-up`, `label-in-column`, `label-dropped`,
+`label-cancelled`), like the board's other strings.
+
 **Sub-cards (v0.4.22, TASK-961).** `maxNestingDepth` is how deep sub-cards may go: `0` means none (no sub-card strip,
 no toggle), `1` one level, unset no limit. A card dropped on the middle of another becomes its sub-card only within the
 limit, counting the dropped card's own sub-cards; otherwise it lands before or after that card. The column footer
@@ -1819,6 +1845,13 @@ const item = toast.show('Invoice archived', 'success', undefined, {
   action: { onClick: () => api.post(`api/invoices/${id}/unarchive`) },
 });
 item.focusAction(); // only when the control that had focus is gone (e.g. its row was removed)
+
+// Where keyboard focus goes if the toast is closed (its ×) while it holds focus and its action did not run (TASK-974).
+// Without it focus falls to <body>. Not called for a pointer user, nor when focus is already somewhere else.
+toast.show('Invoice archived', 'success', undefined, {
+  action: { onClick: () => api.post(`api/invoices/${id}/unarchive`) },
+  onFocusLost: () => table.focusTabStop(),
+});
 ```
 
 The message and `icon` are **text**: markup in them is shown, never parsed, so a server error or a user-supplied

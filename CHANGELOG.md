@@ -4,6 +4,63 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.11 — 2026-11-29
+
+- **A form with unsaved input asks before it is left** — Birko TASK-602, found by WorkoutTracker (Reps, its TASK-151):
+  twelve edit forms lost typed input to a bottom-nav tap or a back gesture, with no prompt.
+  - `Router.setLeaveGuard(fn)` / `clearLeaveGuard(fn)`: one guard, asked before any in-app navigation (a link, the
+    bottom nav, `navigate()`, the back button or an iOS back-swipe). While it asks, the page and its input stay and
+    nothing re-renders. A refused change is undone through history (`back()` / `go()`), so no duplicate entry is left
+    and the bottom nav stays on the page's tab; `navigate()` asks before it changes anything. The router stamps each
+    entry's position in `history.state.birkoRouterIndex`.
+  - `FormBaseline` compares a form's values by value (typed then reverted reads clean; `reset()` after a save), and
+    `guardUnsavedChanges(router, { isDirty, confirmLeave })` wires the guard and the browser's own warning on a reload
+    or tab close. Both from `birko-web-core/router`.
+  - `confirmDiscard()` in `birko-web-components/dialogs`: "Discard changes?" with Discard / Keep editing. New keys
+    `bwc.dialog.discardTitle`, `discardMessage`, `discard`, `keepEditing`.
+  - An app that registers no guard behaves as before. Playground `leave-guard-check.mjs` (29 checks). Tested on
+    Android (Reps, Mi A2 Lite, Chrome).
+- **A re-picked value replaces the queued one, and the old one never lands after it** — Birko TASK-605, from
+  WorkoutTracker (Reps, its TASK-173). Reps collapsed a queued plan-week write by hand with `getPending()` +
+  `remove()`, and no order was safe. Removing first left a moment holding neither write, and a reload then lost the
+  pick. Removing after was undone by `SyncManager`, which wrote back a row it had read earlier and re-inserted it. A
+  write already being sent was invisible to the caller and landed after the newer pick.
+  - `metadata.supersedes: true` (also on `ApiClient`'s `ActionMeta`): `ActionQueue.enqueue` deletes every earlier write
+    with the same `moduleId` for the same entity, in any state, and adds the new one in one transaction.
+  - `ApiClient` sends such a write through the outbox even online, so it goes after one in flight; it needs
+    `onQueueAction`, and refuses without it. `SyncManager` sends it at once.
+  - `SyncManager` writes a status back only if the row is still there (`ActionQueue.updateIfPresent`). A replaced write
+    in flight may land, but its failure, conflict or death is ignored. A drain also sends what was enqueued while it
+    ran, and a `sync()` asked for during one runs once it ends.
+  - New on `ActionQueue`: `updateIfPresent`, `onEnqueue`. A fake queue handed to `SyncManager` needs both.
+  - Playground `sync-supersede-smoke` (27 checks).
+- **Slovak and Czech ship with the components** — Birko TASK-782. `Birko.Web.Components/locales/sk.json` and
+  `cs.json` translate every `bwc.*` and `common.*` key in `en.json` (284), with Slovak and Czech plural forms
+  (`one` / `few` / `many` / `other`). The wording is the one Symbio has used in production. One change, the user's
+  decision: the sortable-list and tree-menu announcements start with the noun ("Položka {label} zdvihnutá…"), so
+  the feminine agrees whatever the item is called.
+  - Serve a bundle as `<basePath>/<locale>.json` with your app's own keys merged on top (Components README).
+  - An app that already carries its own `bwc.*` translations keeps them; they win where merged on top.
+  - The default placeholders of `b-select` (searchable), `b-multi-select` ("Select...") and `b-inline-edit` ("Click to
+    edit") were fixed English with no key. They come from `bwc.select.placeholder`, `bwc.multiSelect.placeholder` and
+    `bwc.inlineEdit.placeholder` now (3 new `en.json` keys); a `placeholder` attribute still wins.
+  - Not covered: the date pickers' month and day names (TASK-1026).
+- **A kanban card picked up and dropped by keyboard is announced** — Birko TASK-954, found at TASK-947. Picking a card
+  up and dropping it set the text of the board's live region without writing it, so a screen reader heard nothing:
+  measured on v0.5.10, the region was empty after Space and still read the last move after Enter. Every step now writes
+  it at once.
+  - The four fixed English texts are now strings, `bwc.kanban.pickedUp`, `inColumn`, `dropped` and `cancelled`, each
+    with a `label-*` override.
+  - Playground backport-smoke reads the region after each key (505).
+- **Closing an undo toast from the keyboard no longer drops focus to the top of the page** — Birko TASK-974, found at
+  TASK-545's keyboard test. A keyboard delete puts focus on the toast's Undo; pressing its × then left focus on `<body>`.
+  - `toast.show(…, { onFocusLost })`: called when the toast is closed while it holds keyboard focus and its action did
+    not run. A pointer user's focus is left alone.
+  - `base-crud-page` passes one for its undo-delete toast: the table's tab-stop row, else the page (TASK-989's fallback).
+  - New `b-data-table.focusTabStop()`.
+  - Undo itself was already handled by TASK-989 (v0.5.5), and a toast that holds focus never times out.
+  - Playground `keyboard-check` (254).
+
 ## v0.5.10 — 2026-11-27
 
 - **A locale's own translation wins over a fallback's plural forms** — Birko TASK-1010, measured by Symbio (its

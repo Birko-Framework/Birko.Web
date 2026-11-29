@@ -8,7 +8,7 @@ Lightweight Web Component framework. No dependencies, no virtual DOM, no build-t
 birko-web-core           # main (exports i18n singleton, t, useI18n, onI18nChange, BaseComponent.label)
 birko-web-core/state     # Signal, Store, persistSet/Get/Remove (local), sessionSet/Get/Remove (session)
 birko-web-core/http      # ApiClient, SseClient, unwrapList, apiErrorMessage, PagedResult
-birko-web-core/router    # Router, link
+birko-web-core/router    # Router, link, FormBaseline, guardUnsavedChanges
 birko-web-core/storage   # IndexedDbStore, CacheStore + low-level IDB helpers (openDatabase, idbRequest, …)
 birko-web-core/diff      # diffJson, matchJsonPath, formatJsonPath, xmlToTree, xmlToLines — structural JSON / XML comparison
 ```
@@ -538,6 +538,27 @@ sending it again could apply it twice, and the user decides through `retry` / `d
 Locks is missing (`locks: null`, or a non-secure context), a `syncing` action counts as abandoned once it is older
 than `syncLeaseMs` (5 min): keep that above your longest request.
 
+**A write that replaces the last one** (TASK-605) declares `supersedes: true` in its meta: a value the user picked
+where only the latest pick means anything, such as Reps' plan week. `ActionQueue.enqueue` deletes every earlier write
+with the same `moduleId` for the same entity, in any state (waiting, backing off, dead, in conflict, being sent), and
+adds the new one **in one transaction**, so the outbox never holds neither. `ApiClient` sends such a write through the
+outbox even online (`queued: true`; it needs `onQueueAction`), and `SyncManager` sends it at once. A replaced write
+already being sent cannot be recalled: it may land, but its outcome is ignored (no retry, no `dead`, no `onConflict`),
+and the new write goes after it, so the latest pick lands last.
+
+```typescript
+await api.post(`plans/${id}/week-offset`, { offset },
+  { moduleId: 'plan-week', description: 'Set plan week', entityType: 'plan', entityId: id, supersedes: true });
+```
+
+Do not collapse queued writes by hand with `getPending()` + `remove()`: no order of the two calls is safe, and a row
+being sent is not in `getPending()` at all.
+
+**A caller that reads the server right after a superseding write must wait for it to land.** Online too, the result is
+`queued: true` and the write is sent by the next drain, so a read issued at once can race it and see the old value.
+Subscribe to `syncManager.onSyncComplete` before the write, and when the result is `queued`, await the next completion
+(with a timeout, for an offline device) before reading. Reps' `setWeekOffset` does this (its TASK-173).
+
 ## Offline reads (MirrorStore)
 
 `ActionQueue` makes *writes* durable offline. `MirrorStore` is the read-side
@@ -944,3 +965,31 @@ interface Route {
   children?: Route[];
 }
 ```
+
+**Unsaved changes (TASK-602).** A page with input registers a leave guard; the router asks it before any in-app
+navigation (a link, a bottom-nav tap, `navigate()`, the back button or an iOS back-swipe), and the browser warns on a
+reload or tab close. A clean page leaves without a prompt.
+
+```typescript
+import { FormBaseline, guardUnsavedChanges } from 'birko-web-core/router';
+import { confirmDiscard } from 'birko-web-components/dialogs';
+
+const baseline = new FormBaseline(model);              // the model you render, not the controls read back
+const dispose = guardUnsavedChanges(router, {
+  isDirty: () => baseline.isDirty(readForm()),
+  confirmLeave: () => confirmDiscard(),                  // the app's dialog: "Discard" / "Keep editing"
+});
+// after a successful save:  baseline.reset(readForm());
+// when the page is torn down: dispose();
+```
+
+The comparison is by value, so typed-then-reverted reads clean. **Take the baseline from the model you render, not by
+reading the controls back after render**: a `b-*` input fills in after the page's first render, and a baseline read
+too early makes an untouched form ask (Reps, TASK-151).
+
+While the guard asks, the page and its input stay and nothing re-renders. A refused change is undone through history
+(a link or tap with `history.back()`, a back or forward step by the same number of steps), so the history holds no
+duplicate entry and the next back press asks again; a shell's bottom nav stays on the page's tab. A confirmed leave goes
+to the requested page. `navigate()` asks before it changes anything. Low level: `router.setLeaveGuard(fn)` /
+`clearLeaveGuard(fn)` (one guard; the router drops it once a leave goes ahead). The router keeps each entry's position
+in `history.state.birkoRouterIndex`; a page left with `location.replace` is undone as if it were a new entry.

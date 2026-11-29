@@ -1002,6 +1002,8 @@ export abstract class BaseCrudPage<T extends Record<string, unknown>> extends Ba
     const item = toast.show(this.t('bws.common.deleted'), 'success', undefined, {
       // Read at the Undo, before the toast that holds focus is replaced (TASK-989).
       action: { onClick: () => this._restore(id, deepActiveElement()?.matches(':focus-visible') === true) },
+      // Closed by its × while it holds focus (TASK-974): back to the table, not <body>.
+      onFocusLost: () => this._focusTable(),
     });
     if (fromKeyboard) item.focusAction();
   }
@@ -1034,6 +1036,15 @@ export abstract class BaseCrudPage<T extends Record<string, unknown>> extends Ba
     // The reload may render its rows a frame later.
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
     if (table?.focusRow(id)) return;
+    this._focusTable();
+  }
+
+  /**
+   * Focus the table's tab-stop row; if the table has no focusable rows, or the page has no table, the page itself, so Tab
+   * carries on from the top of the page rather than from <body> (TASK-989, TASK-974).
+   */
+  private _focusTable(): void {
+    if (this.$<BDataTable>('#table')?.focusTabStop()) return;
     if (!this.hasAttribute('tabindex')) this.setAttribute('tabindex', '-1');
     this.style.outline = 'none';
     this.focus({ preventScroll: true });

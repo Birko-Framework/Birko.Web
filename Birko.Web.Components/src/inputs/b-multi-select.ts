@@ -252,7 +252,7 @@ export class BMultiSelect extends FormControlComponent {
   render() {
     const label = this.attr('label');
     const error = this.attr('error');
-    const placeholder = this.attr('placeholder', 'Select...');
+    const placeholder = this.label('placeholder', 'bwc.multiSelect.placeholder', 'Select...');
     const disabled = this.boolAttr('disabled');
     const searchable = this.boolAttr('searchable');
 
@@ -568,7 +568,7 @@ export class BMultiSelect extends FormControlComponent {
   private _updateChips() {
     const container = this.$<HTMLElement>('.container');
     if (!container) return;
-    const placeholder = this.attr('placeholder', 'Select...');
+    const placeholder = this.label('placeholder', 'bwc.multiSelect.placeholder', 'Select...');
 
     const chips = this._options
       .filter(o => this._selected.has(o.value))

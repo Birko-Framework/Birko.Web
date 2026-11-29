@@ -268,7 +268,7 @@ export class BSelect extends FormControlComponent {
     const label = this.attr('label');
     const error = this.attr('error');
     const value = this.attr('value');
-    const placeholder = this.attr('placeholder', 'Select...');
+    const placeholder = this.label('placeholder', 'bwc.select.placeholder', 'Select...');
     const disabled = this.boolAttr('disabled');
     const selectedLabel = this._labelFor(value);
 
@@ -404,7 +404,7 @@ export class BSelect extends FormControlComponent {
     } else {
       this._filter = '';
       input.value = '';
-      input.placeholder = this._labelFor(this.attr('value')) || this.attr('placeholder', 'Select...');
+      input.placeholder = this._labelFor(this.attr('value')) || this.label('placeholder', 'bwc.select.placeholder', 'Select...');
     }
     this._refreshOptions();
     input.focus();
@@ -436,7 +436,7 @@ export class BSelect extends FormControlComponent {
     const selectedLabel = this._labelFor(this.attr('value'));
     this._filter = '';
     input.value = selectedLabel;
-    input.placeholder = selectedLabel || this.attr('placeholder', 'Select...');
+    input.placeholder = selectedLabel || this.label('placeholder', 'bwc.select.placeholder', 'Select...');
   }
 
   private _positionDropdown(dropdown: HTMLElement) {
@@ -467,7 +467,7 @@ export class BSelect extends FormControlComponent {
 
     if (input) {
       input.value = label;
-      input.placeholder = label || this.attr('placeholder', 'Select...');
+      input.placeholder = label || this.label('placeholder', 'bwc.select.placeholder', 'Select...');
     }
     if (dropdown) {
       try { (dropdown as any).hidePopover?.(); }
