@@ -68,7 +68,11 @@
       "cancel": "Zrušit",
       "delete": "Smazat",
       "save": "Uložit",
-      "required": "Vyplňte toto pole"
+      "required": "Vyplňte toto pole",
+      "discardTitle": "Zahodit změny?",
+      "discardMessage": "Máte neuložené změny. Opustit stránku a přijít o ně?",
+      "discard": "Zahodit",
+      "keepEditing": "Pokračovat v úpravách"
     },
     "chat": {
       "placeholder": "Napište zprávu...",
@@ -309,6 +313,10 @@
       "laneTag": "Dráha: {lane}. Změnit dráhu",
       "laneMenu": "Změnit dráhu",
       "cardControls": "Klávesou Tab se dostanete k jejím tlačítkům a polím.",
+      "pickedUp": "Přesouváte kartu {card}. Šipkami ji posunete, Enterem položíte, Escapem zrušíte.",
+      "inColumn": "Sloupec {column}, pozice {position}.",
+      "dropped": "Přesun dokončen.",
+      "cancelled": "Přesun zrušen.",
       "cardCount": {
         "one": "{count} karta",
         "few": "{count} karty",
