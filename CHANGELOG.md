@@ -4,6 +4,16 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.11 — 2026-11-29
+
+- **A kanban card picked up and dropped by keyboard is announced** — Birko TASK-954, found at TASK-947. Picking a card
+  up and dropping it set the text of the board's live region without writing it, so a screen reader heard nothing:
+  measured on v0.5.10, the region was empty after Space and still read the last move after Enter. Every step now writes
+  it at once.
+  - The four fixed English texts are now strings, `bwc.kanban.pickedUp`, `inColumn`, `dropped` and `cancelled`, each
+    with a `label-*` override.
+  - Playground backport-smoke reads the region after each key (505).
+
 ## v0.5.10 — 2026-11-27
 
 - **A locale's own translation wins over a fallback's plural forms** — Birko TASK-1010, measured by Symbio (its

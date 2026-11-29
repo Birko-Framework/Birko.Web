@@ -1408,7 +1408,9 @@ export class BKanban extends BaseComponent {
     this._keyboardDragIndex = idx;
 
     const card = cards.find(c => c.id === cardId);
-    this._liveText = `Picked up card: ${card?.title ?? cardId}. Use arrow keys to move, Enter to drop, Escape to cancel.`;
+    // Written at once (TASK-954): setting the field alone was read only by a render that pick-up does not do.
+    this._say(this.label('label-picked-up', 'bwc.kanban.pickedUp',
+      'Picked up card: {card}. Use arrow keys to move, Enter to drop, Escape to cancel.', { card: card?.title ?? cardId }));
 
     cardEl.classList.add('keyboard-dragging');
     this._showKeyboardTarget();
@@ -1468,7 +1470,7 @@ export class BKanban extends BaseComponent {
   private _whereText(columnId: string, laneId: string, index: number): string {
     return laneId
       ? this.label('label-in-lane', 'bwc.kanban.inLane', '{column}, {lane}, position {position}.', { column: this._columnLabel(columnId), lane: this._laneLabel(columnId, laneId), position: index + 1 })
-      : `Column: ${this._columnLabel(columnId)}, position: ${index + 1}`;
+      : this.label('label-in-column', 'bwc.kanban.inColumn', 'Column: {column}, position: {position}', { column: this._columnLabel(columnId), position: index + 1 });
   }
 
   private _keyboardMoveCard(direction: 1 | -1): void {
@@ -1565,7 +1567,8 @@ export class BKanban extends BaseComponent {
     const sameSpot = card?.columnId === targetColumnId;
     // A drop where the card already is counts as a reorder; a refusal or a cancelled request leaves it put and says so.
     const moved = this._userMove(cardId, targetColumnId, targetIndex, sameSpot ? (card?.parentId || undefined) : undefined, this._keyboardDragLaneId || undefined);
-    if (moved) this._liveText = 'Card dropped.';
+    // After the move: it re-renders, so text set before it, or only in the field, was never written (TASK-954).
+    if (moved) this._say(this.label('label-dropped', 'bwc.kanban.dropped', 'Card dropped.'));
     else this.update();
 
     requestAnimationFrame(() => {
@@ -1581,9 +1584,9 @@ export class BKanban extends BaseComponent {
     this._keyboardDragCardId = null;
     this._keyboardDragColumnId = null;
     this._keyboardDragIndex = -1;
-    this._liveText = 'Drag cancelled.';
 
     this.update();
+    this._say(this.label('label-cancelled', 'bwc.kanban.cancelled', 'Drag cancelled.'));
 
     requestAnimationFrame(() => {
       if (cardId) {
