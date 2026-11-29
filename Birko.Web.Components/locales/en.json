@@ -296,6 +296,10 @@
       "laneTag": "Lane: {lane}. Change lane",
       "laneMenu": "Change lane",
       "cardControls": "Press Tab to reach its buttons and fields.",
+      "pickedUp": "Picked up card: {card}. Use arrow keys to move, Enter to drop, Escape to cancel.",
+      "inColumn": "Column: {column}, position: {position}",
+      "dropped": "Card dropped.",
+      "cancelled": "Drag cancelled.",
       "cardCount": {
         "one": "{count} card",
         "other": "{count} cards"
