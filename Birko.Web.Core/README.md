@@ -8,7 +8,7 @@ Lightweight Web Component framework. No dependencies, no virtual DOM, no build-t
 birko-web-core           # main (exports i18n singleton, t, useI18n, onI18nChange, BaseComponent.label)
 birko-web-core/state     # Signal, Store, persistSet/Get/Remove (local), sessionSet/Get/Remove (session)
 birko-web-core/http      # ApiClient, SseClient, unwrapList, apiErrorMessage, PagedResult
-birko-web-core/router    # Router, link
+birko-web-core/router    # Router, link, FormBaseline, guardUnsavedChanges
 birko-web-core/storage   # IndexedDbStore, CacheStore + low-level IDB helpers (openDatabase, idbRequest, …)
 birko-web-core/diff      # diffJson, matchJsonPath, formatJsonPath, xmlToTree, xmlToLines — structural JSON / XML comparison
 ```
@@ -944,3 +944,31 @@ interface Route {
   children?: Route[];
 }
 ```
+
+**Unsaved changes (TASK-602).** A page with input registers a leave guard; the router asks it before any in-app
+navigation (a link, a bottom-nav tap, `navigate()`, the back button or an iOS back-swipe), and the browser warns on a
+reload or tab close. A clean page leaves without a prompt.
+
+```typescript
+import { FormBaseline, guardUnsavedChanges } from 'birko-web-core/router';
+import { confirmDiscard } from 'birko-web-components/dialogs';
+
+const baseline = new FormBaseline(model);              // the model you render, not the controls read back
+const dispose = guardUnsavedChanges(router, {
+  isDirty: () => baseline.isDirty(readForm()),
+  confirmLeave: () => confirmDiscard(),                  // the app's dialog: "Discard" / "Keep editing"
+});
+// after a successful save:  baseline.reset(readForm());
+// when the page is torn down: dispose();
+```
+
+The comparison is by value, so typed-then-reverted reads clean. **Take the baseline from the model you render, not by
+reading the controls back after render**: a `b-*` input fills in after the page's first render, and a baseline read
+too early makes an untouched form ask (Reps, TASK-151).
+
+While the guard asks, the page and its input stay and nothing re-renders. A refused change is undone through history
+(a link or tap with `history.back()`, a back or forward step by the same number of steps), so the history holds no
+duplicate entry and the next back press asks again; a shell's bottom nav stays on the page's tab. A confirmed leave goes
+to the requested page. `navigate()` asks before it changes anything. Low level: `router.setLeaveGuard(fn)` /
+`clearLeaveGuard(fn)` (one guard; the router drops it once a leave goes ahead). The router keeps each entry's position
+in `history.state.birkoRouterIndex`; a page left with `location.replace` is undone as if it were a new entry.

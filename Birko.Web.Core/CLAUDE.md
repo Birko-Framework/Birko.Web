@@ -38,7 +38,8 @@ src/
 │   ├── action-queue.ts      # ActionQueue — offline mutation queue (built on storage/idb)
 │   └── sync-manager.ts      # SyncManager — drains the queue when back online
 └── router/
-    └── router.ts            # Router, Route, link()
+    ├── router.ts            # Router, Route, link(), leave guard
+    └── unsaved-changes.ts   # FormBaseline, guardUnsavedChanges (TASK-602)
 ```
 
 ## Key rules
@@ -157,6 +158,15 @@ Consumers in `Birko.Web.Components`: the 15 value-bearing `b-*` inputs. See that
 - `guard?: () => boolean | string` — return `true` to allow, return a path string to redirect
 - `:param` segments extracted to `match.params`
 - `router.onNavigate()` fires on every route change — clean up on `onUnmount()`
+- **Leave guard (TASK-602):** `setLeaveGuard(fn)` holds one guard, asked in `_onHashChange` before `_resolve`. A refused
+  change is **undone through history, never rewritten**: `_resolve` stamps each entry's position into `history.state`
+  (`birkoRouterIndex`), a change that lands on an unstamped entry (a link, a tap) is undone with `history.back()`, a
+  stamped one (back / forward) with `history.go()` by the difference, and leaving redoes it. The first version put the
+  address back with `replaceState`, and Reps' phone pass measured what that costs: a refused tap left a duplicate entry,
+  so the next back press did nothing visible, and the bottom nav stayed lit on the refused tab (a listener registered
+  before the router's reads the hash in its own microtask checkpoint). The undo is a real `hashchange`, so every listener
+  follows it with no special reading. `navigate()` asks before it pushes, so a refusal adds no entry. Pages use `guardUnsavedChanges` + `FormBaseline` (`router/unsaved-changes.ts`),
+  never `window.confirm` (TASK-062). Playground `leave-guard-check.mjs` covers it
 
 ### i18n rules
 - A blank `I18n` instance is created at module load — components pick it up via `t(key, params?, fallback?)`

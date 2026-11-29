@@ -493,6 +493,7 @@ Functions, not components — call them instead of hand-rendering a `<b-confirm-
 |---|---|---|
 | `confirm` | `(message, opts?) => Promise<boolean>` | over `b-confirm-dialog`; Escape → false |
 | `confirmDelete` | `(message, opts?) => Promise<boolean>` | danger variant, Delete/Cancel defaults |
+| `confirmDiscard` | `(message?, opts?) => Promise<boolean>` | danger variant, "Discard changes?" with Discard / Keep editing (`bwc.dialog.discard*`, `keepEditing`); the leave guard's dialog (TASK-602) |
 | `alert` | `(message, opts?) => Promise<void>` | modal acknowledgement (blocking OK) — distinct from the transient `notify` toast |
 | `prompt` | `(message, opts?) => Promise<string \| null>` | over `b-modal` + `b-input`; `required` blocks empty; Enter submits |
 | `choose<T>` | `(message, ChooseOption<T>[], opts?) => Promise<T \| null>` | pick one of N (the "which format?" pattern) |
