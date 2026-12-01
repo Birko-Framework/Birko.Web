@@ -2328,7 +2328,7 @@ For shell chrome (ribbon/header/footer) the shell renders for you, use the `head
 | Group | Examples |
 |-------|---------|
 | Colors | `--b-color-primary`, `--b-color-danger`, `--b-color-success` |
-| Status alpha | `--b-color-{danger,success,warning,info}-alpha-bg/-border` (tinted backgrounds/borders; themes retune for dark surfaces) |
+| Status alpha | `--b-color-{primary,danger,success,warning,info}-alpha-bg/-border` (tinted backgrounds/borders: the theme's own color at 0.08 / 0.3 on light surfaces, 0.15 / 0.4 on dark; primary since TASK-671) |
 | Overlay | `--b-overlay-subtle/light/medium` (neutral tints/dividers; white-based in dark/neon) |
 | Text | `--b-text`, `--b-text-secondary`, `--b-text-muted`, `--b-text-inverse` |
 | Background | `--b-bg`, `--b-bg-secondary`, `--b-bg-tertiary`, `--b-bg-elevated` |
