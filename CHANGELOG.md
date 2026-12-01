@@ -33,6 +33,12 @@ interchangeable for consumers.
   - It's a default: `.base-page { padding: 0 }` in a page, or `--b-page-gutter` on its `:host`, overrides it without
     `!important`. A page that still carries the copy gets one gutter, not two.
   - Playground `backport-smoke` (4 rows; the mobile row is red on v0.5.11).
+- **The wake lock says whether it is held** — Birko TASK-604, from WorkoutTracker (Reps, its TASK-165): "the screen went
+  dark" could not be diagnosed, because every failure path of `createWakeLockManager` was silent and nothing read
+  `held`. The manager now has `status` (`idle` / `requesting` / `held` / `released` / `unsupported` / `insecure` /
+  `denied`), `error` (the refusal's name and message) and `onChange(listener)`, which returns a function to stop
+  listening. It stays silent at runtime: no throw, no dialog, no console output. Additive; existing callers are
+  unchanged. Core README § Screen wake lock; Playground `backport-smoke` (10 rows) and the device demo.
 
 ## v0.5.11 — 2026-11-29
 
