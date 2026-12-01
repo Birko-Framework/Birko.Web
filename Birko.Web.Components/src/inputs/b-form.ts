@@ -31,18 +31,23 @@ export type FieldType =
   | 'textarea' | 'markdown' | 'select' | 'multi-select' | 'tags'
   | 'checkbox' | 'switch' | 'radio' | 'search'
   | 'option-group' | 'file' | 'range' | 'date' | 'datetime' | 'date-range' | 'time' | 'country' | 'custom'
+  | 'tel' | 'url' | 'color' | 'month' | 'week' | 'datetime-local'
   | (string & {});
 
 /**
  * Every field type b-form renders itself (TASK-929): the one list `_fieldTag` and the unknown-type check share. Keep it
  * in step with {@link FieldType}. A type outside it and the registry is not drawn as a text box any more: the field
  * shows an error naming itself and the type, and the rest of the form works.
+ *
+ * The last row are HTML input types. b-form has always drawn them as its plain text box and collected their value, and
+ * consumers use them (Symbio's profile phone is `tel`, found at the v0.5.12 review), so they stay accepted, unchanged.
  */
 export const BUILT_IN_FIELD_TYPES: ReadonlySet<string> = new Set([
   'text', 'password', 'email', 'number', 'percent', 'decimal',
   'textarea', 'markdown', 'select', 'multi-select', 'tags',
   'checkbox', 'switch', 'radio', 'search',
   'option-group', 'file', 'range', 'date', 'datetime', 'date-range', 'time', 'country', 'custom',
+  'tel', 'url', 'color', 'month', 'week', 'datetime-local',
 ]);
 
 /**
@@ -291,7 +296,8 @@ export class BForm extends BaseComponent {
    * Refuses a built-in type, `custom`, or a type already registered, so a typo cannot silently replace a field.
    */
   static registerFieldType(type: string, render: FieldRenderer): void {
-    if (!type || BUILT_IN_FIELD_TYPES.has(type)) {
+    if (!type) throw new Error('b-form: a field type to register needs a name');
+    if (BUILT_IN_FIELD_TYPES.has(type)) {
       throw new Error(`b-form: "${type}" is a built-in field type and cannot be registered`);
     }
     if (_registeredFieldTypes.has(type)) {
@@ -762,7 +768,8 @@ export class BForm extends BaseComponent {
         this._reportedUnknown.add(key);
         console.error(`b-form: field "${path}" has unknown type "${field.type}". Use a built-in type, 'custom' with a slotted element, or BForm.registerFieldType().`);
       }
-      return `<div class="${classes} b-form-field--unknown" data-field="${path}" role="alert">`
+      // No role="alert": the box is drawn again on every render, and a screen reader would announce it each time.
+      return `<div class="${classes} b-form-field--unknown" data-field="${path}">`
         + `Unknown field type “${escapeHtml(field.type)}” for “${escapeHtml(path)}”</div>`;
     }
 
@@ -1188,6 +1195,9 @@ export class BForm extends BaseComponent {
       } else {
         const fieldPath = path ? `${path}.${child.name}` : child.name;
         if (this._conditionHidden.has(fieldPath)) continue;
+        // A field drawn as unknown (TASK-929) has no control to fill, so `required` on it would block every submit
+        // with nothing the user could do; the error box already says what is wrong.
+        if (child.type && !BForm.isFieldType(child.type)) continue;
         const value = data[child.name];
         this._validateField(child, value, data, fieldPath);
       }

@@ -69,7 +69,8 @@ export interface FillPageHost {
  * ```
  *   The shell then gives that page the band, less what it renders above the slot (a breadcrumb). The page lays out as
  *   a column under its header (`:host([fill])`), and the element that takes the rest says `flex: 1; min-height: 0` and
- *   scrolls itself. The shell is found by walking up from the page, so a page inside a router outlet works too.
+ *   scrolls itself. The shell is found by walking up from the page, so a page inside a router outlet works too. The
+ *   flag is read when the page connects: set the attribute in the markup or before appending, not afterwards.
  */
 export abstract class BasePage extends BaseComponent {
   /** The shell this page asked for the band, while it is connected (TASK-603). */

@@ -44,7 +44,8 @@ interchangeable for consumers.
   `held`. The manager now has `status` (`idle` / `requesting` / `held` / `released` / `unsupported` / `insecure` /
   `denied`), `error` (the refusal's name and message) and `onChange(listener)`, which returns a function to stop
   listening. It stays silent at runtime: no throw, no dialog, no console output. Additive; existing callers are
-  unchanged. Core README § Screen wake lock; Playground `backport-smoke` (10 rows) and the device demo.
+  unchanged. A refusal that lands after `release()` reads `idle`, not `denied`. Core README § Screen wake lock;
+  Playground `backport-smoke` (12 rows) and the device demo.
 - **b-form shows an unknown field type instead of drawing a text box; a consumer can register its own** — Birko
   TASK-929, from Symbio (its TASK-1090): `type: 'segmented'` (meant as `option-group`) rendered a text box with no
   warning. Such a field now renders an error naming the field and the type, and `console.error` reports it once. The
@@ -52,9 +53,12 @@ interchangeable for consumers.
   - `BForm.registerFieldType(type, render)` adds a type of your own for schemas. Its element takes the attributes b-form
     renders, exposes `inputValue`, and fires `change`. Registering a built-in type, `custom`, or a taken type throws.
     `BForm.isFieldType(type)` tells whether b-form can draw a type; `BUILT_IN_FIELD_TYPES` is the one list.
-  - A schema with a type b-form doesn't know now shows that field as an error box, where it was a text box. No
-    consumer's schema has one today (checked 2026-12-01).
-  - Playground `backport-smoke` (8 rows).
+  - The HTML input types `tel`, `url`, `color`, `month`, `week` and `datetime-local` stay accepted, drawn as the text box
+    they always were. Symbio's profile phone is `tel`, which the first survey missed and the release review caught.
+  - A schema with a type that is neither built in, an HTML input type, nor registered now shows that field as an error
+    box, where it was a text box, and the field gives no value and is not validated (so `required` on it cannot block
+    the form). After the review's survey of every consumer form schema, none has such a type (2026-12-01).
+  - Playground `backport-smoke` (10 rows).
 
 ## v0.5.11 — 2026-11-29
 

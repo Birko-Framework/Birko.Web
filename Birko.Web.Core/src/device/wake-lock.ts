@@ -97,7 +97,10 @@ export function createWakeLockManager(): WakeLockManager {
     } catch (e) {
       // Unsupported / denied: degrade silently, but say so in `status`.
       const err = e as { name?: string; message?: string };
-      setStatus('denied', [err?.name, err?.message].filter(Boolean).join(': ') || String(e));
+      // Released while the request was in flight: nobody wants the lock any more, so a late refusal is not a denial
+      // (the success path above drops a late grant the same way). Reported only while it is wanted.
+      if (wanted) setStatus('denied', [err?.name, err?.message].filter(Boolean).join(': ') || String(e));
+      else setStatus('idle');
     } finally {
       requesting = false;
     }
@@ -114,6 +117,9 @@ export function createWakeLockManager(): WakeLockManager {
         document.addEventListener('visibilitychange', onVisibility);
         listenerBound = true;
       }
+      // A request from before a release() may still be in flight; requestNow() returns early then, so say so here
+      // rather than leave the release()'s 'idle' standing until it lands.
+      if (requesting) setStatus('requesting');
       void requestNow();
     },
     release(): void {
