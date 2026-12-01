@@ -965,6 +965,11 @@ Show it in a diagnostic surface the device under test can reach. An installed PW
 on in a browser tab is not on in the installed app. Or show a one-time notice when a session starts and the status is
 not `held`. The Playground's device demo prints it.
 
+`status` is the state **now**: after `release()` it is `idle` again, whatever happened during the session. To show the
+outcome afterwards (a Settings line, a support report), keep the last status that was neither `idle` nor `requesting`
+from `onChange`, with its error and time, as Reps does for its "Screen during workouts" line. `released` is not a failure:
+the browser drops the lock whenever the page is hidden and the manager takes it back.
+
 ---
 
 ## Router
