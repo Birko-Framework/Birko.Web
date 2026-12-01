@@ -4,6 +4,19 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.12 — 2026-12-01
+
+- **b-form shows an unknown field type instead of drawing a text box; a consumer can register its own** — Birko
+  TASK-929, from Symbio (its TASK-1090): `type: 'segmented'` (meant as `option-group`) rendered a text box with no
+  warning. Such a field now renders an error naming the field and the type, and `console.error` reports it once. The
+  rest of the form works.
+  - `BForm.registerFieldType(type, render)` adds a type of your own for schemas. Its element takes the attributes b-form
+    renders, exposes `inputValue`, and fires `change`. Registering a built-in type, `custom`, or a taken type throws.
+    `BForm.isFieldType(type)` tells whether b-form can draw a type; `BUILT_IN_FIELD_TYPES` is the one list.
+  - A schema with a type b-form doesn't know now shows that field as an error box, where it was a text box. No
+    consumer's schema has one today (checked 2026-12-01).
+  - Playground `backport-smoke` (8 rows).
+
 ## v0.5.11 — 2026-11-29
 
 - **A form with unsaved input asks before it is left** — Birko TASK-602, found by WorkoutTracker (Reps, its TASK-151):
