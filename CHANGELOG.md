@@ -4,7 +4,7 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
-## v0.5.12 — 2026-11-29
+## v0.5.12 — 2026-12-01
 
 - **The touch-target token is 44px under the shipped reset** — Birko TASK-601, from WorkoutTracker (Reps, its
   TASK-147). `tokens.css` documented `--b-control-min-height-lg` as "44px — touch targets", but `reset.css` sets a 14px
@@ -16,6 +16,18 @@ interchangeable for consumers.
   - `b-button` is not sized from these tokens and is unchanged; whether it floors itself on a phone is TASK-139.
   - An app with its own copy of the base tokens (Symbio) keeps its value until it copies this one.
   - Playground `device-fix-check` § 9 (4 checks).
+- **A page's height resolves: a phone page is the band, a desktop page fills when it asks** — Birko TASK-603, from
+  WorkoutTracker (Reps, its TASK-152). `BasePage`'s `:host { height: 100% }` resolved in no consumer except Reps: the
+  desktop shells' `.app-content-inner` had no height, and the mobile shell left the consumer's outlet at auto.
+  - `BMobileAppShell` gives its slotted outlet the band's height, so every page fills the screen between the bars.
+    Reps can drop its own `#router-outlet { height: 100% }`.
+  - In `BCoreAppShell` / `BSidebarAppShell` / `BAppShell`, a page stays as tall as its content, as before. A page with
+    `fill` (a `protected get fill()` returning true, or the `fill` attribute) gets the band, less what the shell renders
+    above the slot (a breadcrumb), and lays out as a column under its header: its main element takes
+    `flex: 1; min-height: 0` and scrolls its panes. New `FillPageHost` interface.
+  - Nothing moves for a page without `fill`. Playground `backport-smoke` (10 rows) and the `/?fill=1` preview.
+
+## v0.5.11 — 2026-11-29
 
 - **A form with unsaved input asks before it is left** — Birko TASK-602, found by WorkoutTracker (Reps, its TASK-151):
   twelve edit forms lost typed input to a bottom-nav tap or a back gesture, with no prompt.

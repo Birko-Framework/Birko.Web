@@ -49,6 +49,22 @@ export abstract class BCoreAppShell extends BaseComponent {
   private _isOnline = navigator.onLine;
   private _onlineHandler  = () => { this._isOnline = true;  this.onOnlineChanged(); };
   private _offlineHandler = () => { this._isOnline = false; this.onOnlineChanged(); };
+  /** The `fill` pages showing in this shell (TASK-603); the `fill-page` attribute is set while there is one. */
+  private readonly _fillPages = new Set<Element>();
+
+  // ── Fill pages (TASK-603) ──────────────────────────────────────────────────
+
+  /** Called by a `fill` BasePage when it connects inside this shell; see BasePage § Height. */
+  claimFillPage(page: Element): void {
+    this._fillPages.add(page);
+    this.toggleAttribute('fill-page', true);
+  }
+
+  /** Called by that page when it disconnects. A set, so two pages overlapping during a navigation cannot clear it early. */
+  releaseFillPage(page: Element): void {
+    this._fillPages.delete(page);
+    this.toggleAttribute('fill-page', this._fillPages.size > 0);
+  }
 
   // ── REQUIRED — subclass must implement ─────────────────────────────────────
 
@@ -514,6 +530,16 @@ export abstract class BCoreAppShell extends BaseComponent {
         margin-inline: auto;
         padding: var(--b-space-xl, 1.5rem);
       }
+      /* A fill page is showing (TASK-603, BasePage \`fill\`): the inner wrapper becomes exactly the band, what the shell
+         renders above the slot (a breadcrumb) keeps its size, and the slotted content takes the rest, so the page's
+         \`height: 100%\` resolves. Without a fill page the wrapper stays content-height and the band scrolls, as a
+         document: every other page is laid out as before. */
+      :host([fill-page]) .app-content-inner {
+        box-sizing: border-box; height: 100%;
+        display: flex; flex-direction: column;
+      }
+      :host([fill-page]) .app-content-inner > * { flex-shrink: 0; }
+      :host([fill-page]) .app-content-inner ::slotted(*) { flex: 1 1 0; min-height: 0; }
 
       .app-status-bar {
         height: var(--b-status-bar-height, 1.75rem); flex-shrink: 0;
