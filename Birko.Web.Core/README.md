@@ -932,6 +932,41 @@ hint appears after about 2¾ minutes (5 failures) and clears on the next open. M
 
 ---
 
+## Screen wake lock (createWakeLockManager)
+
+```ts
+import { createWakeLockManager } from 'birko-web-core';
+
+const wake = createWakeLockManager();
+wake.acquire();          // keep the screen on; re-acquired whenever the page comes back to the front
+// …
+wake.release();          // stop
+```
+
+The manager is silent by design: an unsupported browser or a refused request never throws and never shows anything, so a
+workout isn't interrupted by a dialog about the screen. To find out what happened, read `status`, or listen for changes
+(TASK-604):
+
+| `status` | Meaning |
+|---|---|
+| `idle` | not acquired, or released by the caller |
+| `requesting` | a request is in flight |
+| `held` | the screen is kept awake |
+| `released` | the browser dropped it while the page was hidden; it is requested again when the page is visible |
+| `unsupported` | no Wake Lock API in this browser |
+| `insecure` | not a secure context (HTTPS or localhost), where the API is hidden |
+| `denied` | refused; `error` holds the reason, e.g. `"NotAllowedError: …"` (battery saver, a permissions policy) |
+
+```ts
+const stop = wake.onChange((status, error) => diagnostics.set('wakeLock', error ? `${status} (${error})` : status));
+```
+
+Show it in a diagnostic surface the device under test can reach. An installed PWA has its own storage, so a flag turned
+on in a browser tab is not on in the installed app. Or show a one-time notice when a session starts and the status is
+not `held`. The Playground's device demo prints it.
+
+---
+
 ## Router
 
 ```typescript
