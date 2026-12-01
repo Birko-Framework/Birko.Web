@@ -6,6 +6,12 @@ interchangeable for consumers.
 
 ## v0.5.12 — 2026-12-01
 
+- **A primary tint, as the other four semantic colours have** — Birko TASK-671, from WorkoutTracker (Reps, its
+  TASK-125). `--b-color-primary-alpha-bg` / `-alpha-border` in every theme, derived as the family is (the theme's
+  primary at 0.08 / 0.3 on light surfaces, 0.15 / 0.4 on dark). Finstat gets its own green pair rather than inheriting
+  the light blue. Body text on the tint measures 9.5:1 or more in every theme, in line with the other four tints. The
+  Avalonia themes gain the matching Color / Brush. Generated from `Birko.DesignTokens/tokens.json`. No component uses
+  it yet. Playground `device-fix-check` § 10 (4 checks).
 - **The touch-target token is 44px under the shipped reset** — Birko TASK-601, from WorkoutTracker (Reps, its
   TASK-147). `tokens.css` documented `--b-control-min-height-lg` as "44px — touch targets", but `reset.css` sets a 14px
   root, so `2.75rem` computed 38.5px in every app using both. It is `max(2.75rem, 44px)` now: 44px at a 14px or 16px

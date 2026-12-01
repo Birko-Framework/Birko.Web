@@ -23,6 +23,9 @@
   --b-color-primary-hover: #33db93;  /* @clr-green-hover */
   --b-color-primary-light: #d7f3e6;  /* derived light tint */
   --b-color-primary-text: #18794f;
+  /* Primary tint (TASK-671): finstat's own green; the inherited light tint would be blue. */
+  --b-color-primary-alpha-bg: rgba(37, 186, 122, 0.08);
+  --b-color-primary-alpha-border: rgba(37, 186, 122, 0.3);
   --b-color-secondary: #736f6f;      /* @clr-bg-gray-light */
   --b-color-secondary-hover: #4c4949;/* @clr-bg-gray-dark */
 

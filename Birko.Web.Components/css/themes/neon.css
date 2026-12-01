@@ -94,6 +94,8 @@
   --b-color-warning-alpha-border: rgba(255, 170, 68, 0.4);
   --b-color-info-alpha-bg: rgba(102, 224, 255, 0.15);
   --b-color-info-alpha-border: rgba(102, 224, 255, 0.4);
+  --b-color-primary-alpha-bg: rgba(140, 255, 176, 0.15);
+  --b-color-primary-alpha-border: rgba(140, 255, 176, 0.4);
 
   /* Neutral overlays — white-based so hover/dividers stay visible on dark navy */
   --b-overlay-subtle: rgba(255, 255, 255, 0.04);
