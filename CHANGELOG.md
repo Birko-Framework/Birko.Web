@@ -4,6 +4,15 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.12 — 2026-12-01
+
+- **The wake lock says whether it is held** — Birko TASK-604, from WorkoutTracker (Reps, its TASK-165): "the screen went
+  dark" could not be diagnosed, because every failure path of `createWakeLockManager` was silent and nothing read
+  `held`. The manager now has `status` (`idle` / `requesting` / `held` / `released` / `unsupported` / `insecure` /
+  `denied`), `error` (the refusal's name and message) and `onChange(listener)`, which returns a function to stop
+  listening. It stays silent at runtime: no throw, no dialog, no console output. Additive; existing callers are
+  unchanged. Core README § Screen wake lock; Playground `backport-smoke` (10 rows) and the device demo.
+
 ## v0.5.11 — 2026-11-29
 
 - **A form with unsaved input asks before it is left** — Birko TASK-602, found by WorkoutTracker (Reps, its TASK-151):
