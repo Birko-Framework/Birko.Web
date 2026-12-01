@@ -4,7 +4,18 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
-## v0.5.11 — 2026-11-29
+## v0.5.12 — 2026-11-29
+
+- **The touch-target token is 44px under the shipped reset** — Birko TASK-601, from WorkoutTracker (Reps, its
+  TASK-147). `tokens.css` documented `--b-control-min-height-lg` as "44px — touch targets", but `reset.css` sets a 14px
+  root, so `2.75rem` computed 38.5px in every app using both. It is `max(2.75rem, 44px)` now: 44px at a 14px or 16px
+  root, and it still grows with a larger root (55px at 20px).
+  - On a desktop pointer, `size="lg"` controls whose height comes from the token grow to 44px: `b-input`,
+    `b-qty-stepper` and the other form controls 42 → 44px, `b-tag-input` 58 → 60px. `-sm` and the default are
+    unchanged (24.5px / 33.25px at the 14px root), and their comments now give those numbers instead of 28 / 38px.
+  - `b-button` is not sized from these tokens and is unchanged; whether it floors itself on a phone is TASK-139.
+  - An app with its own copy of the base tokens (Symbio) keeps its value until it copies this one.
+  - Playground `device-fix-check` § 9 (4 checks).
 
 - **A form with unsaved input asks before it is left** — Birko TASK-602, found by WorkoutTracker (Reps, its TASK-151):
   twelve edit forms lost typed input to a bottom-nav tap or a back gesture, with no prompt.
