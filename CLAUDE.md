@@ -14,3 +14,10 @@ Consumers (FlowerFurStudio CI, others) build against a **tag**, not `main`. Sche
   `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin main vX.Y.Z`.
 - One tag per push, covering every task in it. Docs- or tests-only pushes need no tag.
 - Never move or delete a pushed tag — a consumer's CI may be pinned to it. A mistake gets a new PATCH.
+
+## CI — what a push is checked against
+
+`build-and-test` (TASK-674) type-checks all four libraries and bundles the Playground against the pushed commit, then
+runs its `entry-points-check` and `verify.mjs`. Commands to run the same locally: [README.md § Checks](README.md#checks).
+A red `build-and-test` blocks the tag. The Playground's `keyboard-check`, `device-fix-check` and the other trusted-input
+checks are not in CI yet (TASK-1030), so run the ones a change touches before pushing.
