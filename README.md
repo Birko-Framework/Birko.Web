@@ -34,3 +34,25 @@ task in it (tasks are batched by push, not tagged one by one). A push that only 
 breaking change is never left on `main` untagged. `package.json` `version` fields follow the tag.
 
 **Upgrading as a consumer:** read the CHANGELOG entries between your tag and the new one, then move the pin.
+
+## Checks
+
+CI ([`build-and-test`](.github/workflows/build-and-test.yml), every push and pull request to `main`; TASK-674) runs two
+jobs. The same commands work locally:
+
+1. **typecheck:** each library under its own strict `tsconfig.json`, with TypeScript pinned at 5.6.3:
+   ```sh
+   npx -p typescript@5.6.3 tsc -p Birko.Web.Core/tsconfig.json        # and .Components, .Shell
+   # Birko.Web.Testing imports its optional peers, so install them first (types only, nothing saved):
+   cd Birko.Web.Testing && PUPPETEER_SKIP_DOWNLOAD=true npm install --no-save --no-package-lock \
+     typescript@5.6.3 @types/node@22.20.7 puppeteer@25.19.0 @playwright/test@1.65.1 && npx tsc -p tsconfig.json
+   ```
+2. **playground:** the [Playground](https://github.com/Birko-Framework/Birko.Web.Playground) (a consumer of every
+   subpath) bundled against this checkout, then its subpath and component harnesses. From its folder, with this repo at
+   `Birko/Web` beside it or `BIRKO_SRC` pointing here:
+   ```sh
+   npm ci && node build.js && node entry-points-check.mjs && node verify.mjs
+   ```
+
+[`token-parity`](.github/workflows/token-parity.yml) checks that the generated CSS matches `tokens.json`. The
+Playground's other browser checks (`keyboard-check`, `device-fix-check`, …) stay local gates for now; see TASK-1030.

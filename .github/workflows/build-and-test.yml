@@ -1,0 +1,111 @@
+# Build and test gate for Birko.Web (TASK-674).
+#
+# The libraries publish TypeScript SOURCE (every package.json export points at src/**/*.ts), and consumers bundle them
+# with esbuild. So "does it build" is two questions, and this workflow asks both on every push:
+#   1. typecheck: does each library type-check under its own strict tsconfig?
+#   2. playground: does a real consumer still bundle it, and do the component harnesses pass against it?
+# Before this, the only workflow here was token-parity, so a type error or a broken export surfaced when a consumer next
+# built Birko.Web.
+#
+# Run the same checks locally: see "Checks" in the repo README.
+#
+# NOTE: Actions only reads .github/workflows/ from the REPOSITORY ROOT.
+
+name: build-and-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Pinned, so a TypeScript release cannot turn the gate red (or green) on its own. 5.6.3 is the version the
+      # libraries are checked with locally; moving to a newer major is its own change.
+      - name: Install TypeScript 5.6.3
+        run: npm install --global typescript@5.6.3
+
+      - name: Type-check Birko.Web.Core
+        run: tsc -p Birko.Web.Core/tsconfig.json
+
+      - name: Type-check Birko.Web.Components
+        run: tsc -p Birko.Web.Components/tsconfig.json
+
+      - name: Type-check Birko.Web.Shell
+        run: tsc -p Birko.Web.Shell/tsconfig.json
+
+      # Birko.Web.Testing imports its optional peers (puppeteer, @playwright/test) and Node's own types; nothing else
+      # installs them, so they are installed here, pinned, without a lockfile in the repo. The browser download is
+      # skipped: only the type declarations are needed.
+      - name: Install Birko.Web.Testing's peer packages (types only)
+        working-directory: Birko.Web.Testing
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: >
+          npm install --no-save --no-package-lock --no-audit --no-fund
+          typescript@5.6.3 @types/node@22.20.7 puppeteer@25.19.0 @playwright/test@1.65.1
+
+      - name: Type-check Birko.Web.Testing
+        working-directory: Birko.Web.Testing
+        run: npx tsc -p tsconfig.json
+
+  playground:
+    runs-on: ubuntu-latest
+    steps:
+      # The documented bucket layout (Birko/Web beside Birko/Consumers/…), so the Playground's build.js resolves THIS
+      # commit by its own walk-up, as on a developer's machine. Capital B: the runner is Linux, and the walk-up looks for
+      # a directory literally named Birko/Web (see the Playground's pages.yml, where birko/ failed).
+      - name: Check out Birko.Web (the change under test)
+        uses: actions/checkout@v4
+        with:
+          path: Birko/Web
+
+      - name: Check out the Playground (a real consumer of every subpath)
+        uses: actions/checkout@v4
+        with:
+          repository: Birko-Framework/Birko.Web.Playground
+          path: Birko/Consumers/Birko.Web.Playground
+          token: ${{ secrets.BIRKO_CI_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Birko/Consumers/Birko.Web.Playground/package-lock.json
+
+      - name: Install the Playground
+        working-directory: Birko/Consumers/Birko.Web.Playground
+        run: npm ci
+
+      # A broken export, a subpath that no longer resolves, or an esbuild-only failure stops here.
+      - name: Bundle the Playground against this commit
+        working-directory: Birko/Consumers/Birko.Web.Playground
+        run: node build.js
+
+      # Every package subpath a consumer can import resolves and loads.
+      - name: Entry points
+        working-directory: Birko/Consumers/Birko.Web.Playground
+        run: node entry-points-check.mjs
+
+      # The gallery and component harness (?smoke=1). PG_SKIP_FONT_METRIC_CHECKS excuses the one check that depends on
+      # glyph widths rather than code, as in the Playground's own pages.yml (Linux and Windows share no fonts).
+      - name: Gallery + component harness
+        working-directory: Birko/Consumers/Birko.Web.Playground
+        env:
+          PG_SKIP_FONT_METRIC_CHECKS: '1'
+        run: node verify.mjs
+
+      # Not run here, deliberately: device-fix-check.mjs (headless Chrome on ubuntu has no pointing device, so its
+      # fine-pointer half cannot be represented; see pages.yml), and the trusted-input checks (keyboard-check.mjs and
+      # its siblings), which have shown environmental focus flakes locally. They stay local gates; moving them into CI
+      # is TASK-1030.
