@@ -33,6 +33,26 @@ export type FieldType =
   | 'option-group' | 'file' | 'range' | 'date' | 'datetime' | 'date-range' | 'time' | 'country' | 'custom'
   | (string & {});
 
+/**
+ * Every field type b-form renders itself (TASK-929): the one list `_fieldTag` and the unknown-type check share. Keep it
+ * in step with {@link FieldType}. A type outside it and the registry is not drawn as a text box any more: the field
+ * shows an error naming itself and the type, and the rest of the form works.
+ */
+export const BUILT_IN_FIELD_TYPES: ReadonlySet<string> = new Set([
+  'text', 'password', 'email', 'number', 'percent', 'decimal',
+  'textarea', 'markdown', 'select', 'multi-select', 'tags',
+  'checkbox', 'switch', 'radio', 'search',
+  'option-group', 'file', 'range', 'date', 'datetime', 'date-range', 'time', 'country', 'custom',
+]);
+
+/**
+ * Renders a consumer's own field type (see {@link BForm.registerFieldType}). Put `attrs` on the element: they carry
+ * `data-path`, `name`, the label, value and state, which is how b-form finds the field.
+ */
+export type FieldRenderer = (attrs: string, field: FormField) => string;
+
+const _registeredFieldTypes = new Map<string, FieldRenderer>();
+
 export type RuleType =
   | 'required' | 'minLength' | 'maxLength'
   | 'min' | 'max' | 'range'
@@ -262,6 +282,32 @@ export class BForm extends BaseComponent {
     _legacyTranslate = fn;
   }
 
+  /**
+   * Adds a field type of the consumer's own, usable in any schema as `{ name, type }` (TASK-929). Register at start-up,
+   * before a form that uses it renders. The element `render` returns gets `attrs`; it must behave like a Birko input:
+   * an `inputValue` property that b-form reads and writes, and a `change` event (a component extending
+   * `FormControlComponent` does both). For a one-off element, `type: 'custom'` and a slotted child is simpler.
+   *
+   * Refuses a built-in type, `custom`, or a type already registered, so a typo cannot silently replace a field.
+   */
+  static registerFieldType(type: string, render: FieldRenderer): void {
+    if (!type || BUILT_IN_FIELD_TYPES.has(type)) {
+      throw new Error(`b-form: "${type}" is a built-in field type and cannot be registered`);
+    }
+    if (_registeredFieldTypes.has(type)) {
+      throw new Error(`b-form: field type "${type}" is already registered`);
+    }
+    _registeredFieldTypes.set(type, render);
+  }
+
+  /** Whether b-form can draw `type`: a built-in, or one registered with {@link registerFieldType}. */
+  static isFieldType(type: string): boolean {
+    return BUILT_IN_FIELD_TYPES.has(type) || _registeredFieldTypes.has(type);
+  }
+
+  /** The unknown types this form has already reported, so a re-render does not report them again. */
+  private _reportedUnknown = new Set<string>();
+
   static get observedAttributes() {
     return ['layout', 'validate-on', 'readonly', 'disabled'];
   }
@@ -345,6 +391,12 @@ export class BForm extends BaseComponent {
         padding: 0;
       }
       .b-form-field--hidden { display: none; }
+      /* A field whose type b-form cannot draw (TASK-929): visible, so a typo cannot ship looking like a text box. */
+      .b-form-field--unknown {
+        padding: var(--b-space-sm, 0.5rem) var(--b-space-md, 0.75rem);
+        border: 1px dashed var(--b-color-danger); border-radius: var(--b-radius, 0.375rem);
+        color: var(--b-color-danger-text, var(--b-color-danger)); font-size: var(--b-text-sm, 0.8125rem);
+      }
       /* A radio field (TASK-133): label and error line come from formFieldSheet's .field; the members wrap in a row. */
       .b-form-radio-options { display: flex; flex-wrap: wrap; gap: var(--b-space-xs, 0.25rem) var(--b-space-md, 0.75rem); }
       .b-form-radio-error[hidden] { display: none; }
@@ -701,6 +753,19 @@ export class BForm extends BaseComponent {
       return `<div class="${classes}" data-field="${path}"><slot name="${field.name}"></slot></div>`;
     }
 
+    // A type b-form cannot draw (TASK-929). It used to become a text box, so a typo looked fine on screen and the user
+    // typed into the wrong control. Now that one field says so in place; the rest of the form works. A missing type
+    // stays a text field, as it always was.
+    if (field.type && !BForm.isFieldType(field.type)) {
+      const key = `${path}\u0000${field.type}`;
+      if (!this._reportedUnknown.has(key)) {
+        this._reportedUnknown.add(key);
+        console.error(`b-form: field "${path}" has unknown type "${field.type}". Use a built-in type, 'custom' with a slotted element, or BForm.registerFieldType().`);
+      }
+      return `<div class="${classes} b-form-field--unknown" data-field="${path}" role="alert">`
+        + `Unknown field type “${escapeHtml(field.type)}” for “${escapeHtml(path)}”</div>`;
+    }
+
     const tag = this._fieldTag(field);
     const attrs = this._fieldAttrs(field, path, error, disabled || readonly || !!field.disabled);
 
@@ -716,6 +781,8 @@ export class BForm extends BaseComponent {
   }
 
   private _fieldTag(field: FormField): (attrs: string) => string {
+    const registered = _registeredFieldTypes.get(field.type);
+    if (registered) return (a) => registered(a, field);
     switch (field.type) {
       case 'textarea':
         return (a) => `<b-textarea ${a}></b-textarea>`;
@@ -1078,7 +1145,9 @@ export class BForm extends BaseComponent {
         }
 
         if (this._settingValues) return;
-        const changeValue = e.detail?.value ?? e.detail?.checked ?? e.detail?.values;
+        // A registered type (TASK-929) may fire a plain `change` with no detail: read its value from the element then.
+        const changeValue = e.detail?.value ?? e.detail?.checked ?? e.detail?.values
+          ?? (_registeredFieldTypes.has(child.type) ? this._getFieldValue(el, child) : undefined);
         const changeData = this.getValues();
         this.emit('change', { path: fieldPath, value: changeValue, data: changeData });
         const cbs = this._fieldCallbacks?.get(fieldPath);

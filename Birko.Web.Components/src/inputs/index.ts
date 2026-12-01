@@ -31,7 +31,7 @@ export { BDatetimePicker } from './b-datetime-picker.js';
 export { BDateRangePicker, type RangeValue, type RangePreset } from './b-date-range-picker.js';
 export { BTime } from './b-time.js';
 export {
-  BForm, formText,
+  BForm, formText, BUILT_IN_FIELD_TYPES,
   type FormText, type FormSchema, type FormGroupDef, type FormField, type FieldCondition, type FormResult,
-  type FieldType, type ValidationRule, type GroupRule, type ValidatorFn, type FormTranslateFn,
+  type FieldType, type FieldRenderer, type ValidationRule, type GroupRule, type ValidatorFn, type FormTranslateFn,
 } from './b-form.js';
