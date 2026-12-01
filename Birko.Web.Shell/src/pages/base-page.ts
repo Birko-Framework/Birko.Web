@@ -120,6 +120,12 @@ export abstract class BasePage extends BaseComponent {
   static get styles(): string {
     return `
       :host { display: block; height: 100%; }
+      /* The page gutter (TASK-670): a DEFAULT, not an invariant, so no !important. It pads the header and the content
+         alike. The shell decides it: BMobileAppShell sets --b-page-gutter (its band has no padding of its own), and the
+         desktop shells leave it unset, because their .app-content-inner already pads the band. A page that wants a
+         different gutter, or none (full bleed), writes an ordinary rule: .base-page { padding: 0 } (a page's styles
+         come after these, so it wins) or --b-page-gutter: 0 on :host. */
+      .base-page { box-sizing: border-box; padding: var(--b-page-gutter, 0); }
       /* hidden means hidden — an invariant, not a default.
 
          The user-agent's [hidden] { display: none } and a class selector have IDENTICAL specificity (0,1,0),

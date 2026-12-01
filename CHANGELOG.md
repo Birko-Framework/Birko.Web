@@ -4,6 +4,16 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.12 — 2026-12-01
+
+- **Phone pages get their gutter from the shell** — Birko TASK-670, from WorkoutTracker (Reps, its TASK-124). Reps
+  copied `.base-page { padding: var(--b-space-lg) }` into eleven pages, and the two that forgot it had their title 14px
+  off. `BasePage` now pads `.base-page` by `--b-page-gutter`, which `BMobileAppShell` sets to `var(--b-space-lg, 1rem)`.
+  The desktop shells leave it unset (their band is already padded), so nothing changes there.
+  - It's a default: `.base-page { padding: 0 }` in a page, or `--b-page-gutter` on its `:host`, overrides it without
+    `!important`. A page that still carries the copy gets one gutter, not two.
+  - Playground `backport-smoke` (4 rows; the mobile row is red on v0.5.11).
+
 ## v0.5.11 — 2026-11-29
 
 - **A form with unsaved input asks before it is left** — Birko TASK-602, found by WorkoutTracker (Reps, its TASK-151):
