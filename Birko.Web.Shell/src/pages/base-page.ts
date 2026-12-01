@@ -2,6 +2,15 @@ import { BaseComponent, escapeHtml, t as globalT } from 'birko-web-core';
 import { tour, type TourStep } from 'birko-web-components/layout';
 
 /**
+ * What a `fill` page asks of the shell it sits in (TASK-603): `BCoreAppShell` and its subclasses implement it. A shell
+ * gives the content band to the pages that claimed it, and stops when the last one releases it.
+ */
+export interface FillPageHost {
+  claimFillPage(page: Element): void;
+  releaseFillPage(page: Element): void;
+}
+
+/**
  * Abstract base class for all module pages.
  *
  * Provides the minimal page shell: a header with title and optional action
@@ -44,8 +53,27 @@ import { tour, type TourStep } from 'birko-web-components/layout';
  * }
  * ```
  * The `?` that launches it renders beside the title, never in the action group.
+ *
+ * ## Height: a page is as tall as its content, unless it fills the band
+ * The host is `height: 100%`, which resolves only where the band above it has a height (TASK-603):
+ * - **`BMobileAppShell`** gives its slotted outlet the band between the top bar and the bottom nav, so every page there
+ *   is the band's height (a phone screen: sticky action rows, chat). Slot one outlet into it.
+ * - **The desktop shells** (`BCoreAppShell`, `BSidebarAppShell`, `BAppShell`) leave a page as tall as its content and
+ *   scroll the band, as a document. A page that is an app screen (a POS terminal, a board) opts in:
+ * ```ts
+ * class PosPage extends BasePage {
+ *   protected get fill() { return true; }   // or the `fill` attribute on the element
+ *   protected renderContent() { return `<div class="body">…</div>`; }
+ *   static get styles() { return super.styles + `.body { flex: 1; min-height: 0; overflow: auto; }`; }
+ * }
+ * ```
+ *   The shell then gives that page the band, less what it renders above the slot (a breadcrumb). The page lays out as
+ *   a column under its header (`:host([fill])`), and the element that takes the rest says `flex: 1; min-height: 0` and
+ *   scrolls itself. The shell is found by walking up from the page, so a page inside a router outlet works too.
  */
 export abstract class BasePage extends BaseComponent {
+  /** The shell this page asked for the band, while it is connected (TASK-603). */
+  private _bandOwner: FillPageHost | null = null;
 
   constructor() {
     super();
@@ -63,6 +91,41 @@ export abstract class BasePage extends BaseComponent {
   /** Page title shown in the header. Subclasses set via field or getter. */
   protected get pageTitle(): string { return ''; }
   protected set pageTitle(_v: string) {}
+
+  // ── Height ────────────────────────────────────────────────────────────────
+
+  /**
+   * `true` for a page that fills the desktop shell's content band instead of growing with its content (TASK-603; see
+   * the class doc). The `fill` attribute does the same. On `BMobileAppShell` every page fills, so it changes nothing.
+   */
+  protected get fill(): boolean { return false; }
+
+  // connectedCallback / disconnectedCallback rather than onMount / onUnmount: a subclass may override those without
+  // calling super, and a fill page that never released the band would leave the next page stretched.
+  override async connectedCallback(): Promise<void> {
+    this._claimBand();
+    return super.connectedCallback();
+  }
+
+  override disconnectedCallback(): void {
+    this._bandOwner?.releaseFillPage(this);
+    this._bandOwner = null;
+    super.disconnectedCallback();
+  }
+
+  private _claimBand(): void {
+    if (this._bandOwner || !(this.fill || this.hasAttribute('fill'))) return;
+    // Reflected, so the page's own styles (and a consumer's) can key on :host([fill]).
+    if (!this.hasAttribute('fill')) this.setAttribute('fill', '');
+    for (let n: Node | null = this.parentNode; n; n = n instanceof ShadowRoot ? n.host : n.parentNode) {
+      const owner = n as Partial<FillPageHost>;
+      if (typeof owner.claimFillPage === 'function' && typeof owner.releaseFillPage === 'function') {
+        owner.claimFillPage(this);
+        this._bandOwner = owner as FillPageHost;
+        return;
+      }
+    }
+  }
 
   // ── Content ───────────────────────────────────────────────────────────────
 
@@ -120,6 +183,10 @@ export abstract class BasePage extends BaseComponent {
   static get styles(): string {
     return `
       :host { display: block; height: 100%; }
+      /* A fill page (TASK-603): the wrapper hands the page's height down as a column, the header keeps its size, and
+         the content element that should take the rest says flex: 1; min-height: 0 (and scrolls itself). */
+      :host([fill]) .base-page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+      :host([fill]) .page-header { flex-shrink: 0; }
       /* hidden means hidden — an invariant, not a default.
 
          The user-agent's [hidden] { display: none } and a class selector have IDENTICAL specificity (0,1,0),
