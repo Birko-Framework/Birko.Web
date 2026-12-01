@@ -26,6 +26,13 @@ interchangeable for consumers.
     above the slot (a breadcrumb), and lays out as a column under its header: its main element takes
     `flex: 1; min-height: 0` and scrolls its panes. New `FillPageHost` interface.
   - Nothing moves for a page without `fill`. Playground `backport-smoke` (10 rows) and the `/?fill=1` preview.
+- **Phone pages get their gutter from the shell** — Birko TASK-670, from WorkoutTracker (Reps, its TASK-124). Reps
+  copied `.base-page { padding: var(--b-space-lg) }` into eleven pages, and the two that forgot it had their title 14px
+  off. `BasePage` now pads `.base-page` by `--b-page-gutter`, which `BMobileAppShell` sets to `var(--b-space-lg, 1rem)`.
+  The desktop shells leave it unset (their band is already padded), so nothing changes there.
+  - It's a default: `.base-page { padding: 0 }` in a page, or `--b-page-gutter` on its `:host`, overrides it without
+    `!important`. A page that still carries the copy gets one gutter, not two.
+  - Playground `backport-smoke` (4 rows; the mobile row is red on v0.5.11).
 
 ## v0.5.11 — 2026-11-29
 

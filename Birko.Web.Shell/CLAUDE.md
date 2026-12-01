@@ -317,6 +317,14 @@ shell's `claimFillPage` / `releaseFillPage` (the `FillPageHost` interface) from 
 `fill-page`. Do not make the desktop band fill every page: about 160 Symbio pages were laid out content-height. Playground
 `backport-smoke` (TASK-603 rows) asserts both sides, and `/?fill=1` shows the three cases.
 
+### Page gutter: the shell sets it, BasePage applies it, a page may override it (TASK-670)
+
+`.base-page { padding: var(--b-page-gutter, 0) }`. `BMobileAppShell` sets `--b-page-gutter` on its host, and it inherits
+into the slotted pages. The desktop shells leave it unset because `.app-content-inner` pads their band: a fixed gutter
+on BasePage would have doubled it on every Symbio page. **It's a default, not an invariant:** never `!important`. That's
+the opposite of the `[hidden]` rule next to it, which looks alike and isn't. Reps carried eleven copies, and the two pages
+that forgot one (Today, Settings) had their title 14px off. Playground `backport-smoke` (TASK-670 rows).
+
 ### Page tour button: beside the title, wired once in the constructor
 
 `BasePage.tourSteps()` opts a page into a guided tour, and `renderPageHeader()` puts the `?` inside

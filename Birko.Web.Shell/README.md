@@ -805,6 +805,19 @@ A fill page lays out as a column under its header (`:host([fill])`). The element
 outlet too. When it disconnects, the shell lets go, and the next ordinary page is content-height again. Playground:
 `/?fill=1` shows all three.
 
+### The page gutter (every `BasePage`)
+
+`.base-page` is padded by `--b-page-gutter`, and the shell sets it (TASK-670). The padding covers the header and the
+content alike.
+
+| Shell | Gutter |
+|---|---|
+| `BMobileAppShell` | `var(--b-space-lg, 1rem)`: its band has no padding of its own |
+| `BCoreAppShell`, `BSidebarAppShell`, `BAppShell` | none: `.app-content-inner` already pads the band |
+
+It's a default, so override it with an ordinary rule: `.base-page { padding: 0 }` for a full-bleed page (a page's styles
+come after BasePage's), or `--b-page-gutter: <size>` on `:host`. Don't copy the gutter into every page: the shell provides it.
+
 ### Guided tour (every `BasePage`)
 
 A page with a guided tour returns its steps from `tourSteps()`, and `BasePage` renders a `?` button **beside the

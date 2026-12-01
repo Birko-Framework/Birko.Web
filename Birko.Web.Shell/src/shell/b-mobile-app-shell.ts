@@ -100,6 +100,11 @@ export abstract class BMobileAppShell extends BCoreAppShell {
          an ancestor has a definite height (a bare body with only min-height:100vh does
          not), which drops the bottom nav out of fixed position into normal flow. */
 
+      /* The page gutter (TASK-670). The band below has no padding, so the shell hands BasePage the gutter every phone
+         page needs; it inherits into the slotted pages. Before, each consumer page copied .base-page { padding }, and
+         pages that forgot sat flush against the screen edge. */
+      :host { --b-page-gutter: var(--b-space-lg, 1rem); }
+
       .mobile-topbar {
         display: flex; align-items: center; justify-content: space-between;
         /* Grow by the top safe-area inset and pad the content down, so on a notch /
