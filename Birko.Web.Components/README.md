@@ -653,7 +653,24 @@ form.focusField('email');
 ```
 
 **Validation rule types:** `required`, `minLength`, `maxLength`, `min`, `max`, `range`, `pattern`, `email`, `match`, `custom`
-**Field types:** `text`, `email`, `number`, `password`, `percent`, `textarea`, `select`, `multi-select`, `checkbox`, `switch`, `radio`, `search`, `range`, `file`, `custom`
+**Field types:** `text`, `password`, `email`, `number`, `percent`, `decimal`, `textarea`, `markdown`, `select`, `multi-select`, `tags`, `checkbox`, `switch`, `radio`, `search`, `option-group`, `file`, `range`, `date`, `datetime`, `date-range`, `time`, `country`, `custom` (the list is exported as `BUILT_IN_FIELD_TYPES`)
+
+**An unknown type is shown, not guessed** (TASK-929). A type that is neither built in nor registered used to become a text
+box silently. Now that field renders an error naming itself and the type, and `console.error` reports it once; the rest of
+the form works. TypeScript won't catch it, because `FieldType` accepts any string so that object-literal schemas compile.
+
+**Your own field types.** For a one-off element, use `type: 'custom'` and slot it: `<my-picker slot="fieldName">`. For a
+type you use in many schemas, register it once at start-up:
+
+```ts
+BForm.registerFieldType('stars', (attrs) => `<my-stars ${attrs}></my-stars>`);
+// then, in any schema:  { name: 'rating', type: 'stars', label: 'Rating' }
+```
+
+Put `attrs` on the element (it carries `data-path`, `name`, the label and the state). The element needs an `inputValue`
+property that b-form reads and writes, and a `change` event. A component extending `FormControlComponent` has both.
+Registering a built-in type, `custom`, or a type that is already registered throws.
+
 **Per-field schema properties:** `disabled`, `searchable`, `creatable`, `fullWidth`, `hidden`, `visibleWhen`, `hint`, `placeholder`, `rules`, `options`
 
 **Conditional fields — `visibleWhen`** (TASK-925, v0.4.12). A field shows only while another field has given values:
@@ -2311,7 +2328,7 @@ For shell chrome (ribbon/header/footer) the shell renders for you, use the `head
 | Group | Examples |
 |-------|---------|
 | Colors | `--b-color-primary`, `--b-color-danger`, `--b-color-success` |
-| Status alpha | `--b-color-{danger,success,warning,info}-alpha-bg/-border` (tinted backgrounds/borders; themes retune for dark surfaces) |
+| Status alpha | `--b-color-{primary,danger,success,warning,info}-alpha-bg/-border` (tinted backgrounds/borders: the theme's own color at 0.08 / 0.3 on light surfaces, 0.15 / 0.4 on dark; primary since TASK-671) |
 | Overlay | `--b-overlay-subtle/light/medium` (neutral tints/dividers; white-based in dark/neon) |
 | Text | `--b-text`, `--b-text-secondary`, `--b-text-muted`, `--b-text-inverse` |
 | Background | `--b-bg`, `--b-bg-secondary`, `--b-bg-tertiary`, `--b-bg-elevated` |
@@ -2319,7 +2336,7 @@ For shell chrome (ribbon/header/footer) the shell renders for you, use the `head
 | Spacing | `--b-space-xs` (4px) → `--b-space-3xl` (48px) |
 | Radius | `--b-radius-sm` (4px) → `--b-radius-xl` (16px), `--b-radius-full` (9999px) |
 | Typography | `--b-text-xs` (11px) → `--b-text-3xl` (30px), `--b-font` (body), `--b-font-heading` (titles — card/modal/drawer headers; defaults to `--b-font`), `--b-font-weight-medium/bold` |
-| Data table | `--b-table-header-bg`, `--b-table-header-text`, `--b-table-header-text-hover`, `--b-row-hover-bg` (hoverable rows), `--b-table-row-height` (uniform header+body band height; defaults to `--b-control-min-height` = 38px) |
+| Data table | `--b-table-header-bg`, `--b-table-header-text`, `--b-table-header-text-hover`, `--b-row-hover-bg` (hoverable rows), `--b-table-row-height` (uniform header+body band height; defaults to `--b-control-min-height`, 33.25px under the shipped reset) |
 | Card | `--b-card-header-bg`, `--b-card-header-text` (override per instance for an accent header band), `--b-card-shadow` (elevation; defaults to `--b-shadow-sm`, set `none` for a flat card) |
 | Shadows | `--b-shadow-sm` → `--b-shadow-xl` |
 | Focus ring | `--b-focus-ring`, `--b-focus-ring-danger` (a 1px line with a tight glow, around the control); `--b-focus-ring-inset`, `--b-focus-ring-danger-inset` (the same ring drawn inside it, for a control whose outside is clipped or crowded, such as a tab in a bar). Use the inset token rather than `inset var(--b-focus-ring)`: `inset` applies only to the first of the ring's two shadows |

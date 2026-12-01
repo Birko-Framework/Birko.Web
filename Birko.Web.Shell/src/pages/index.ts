@@ -1,4 +1,4 @@
-export { BasePage } from './base-page.js';
+export { BasePage, type FillPageHost } from './base-page.js';
 export { BaseCrudPage } from './base-crud-page.js';
 export { type FilterDef, type FilterOption } from 'birko-web-components/inputs';
 export { BaseListPage, type LiveRefreshOptions } from './base-list-page.js';

@@ -1107,9 +1107,10 @@ Three things worth carrying past this component:
   every consumer. All three verified to fail by reverting.
 - **Absolute px inside `max()` is not "absolute sizing".** The floors read `max(2.75rem, 44px)`, which raises
   when the user's font scale raises and only ever raises — the right shape for a tap target, where 44px is a
-  finger rather than a font. The bare token would not do: `--b-control-min-height-lg` resolves to **38.5px**,
-  because `reset.css` sets `html { font-size: var(--b-text-base) }` = 14px and the whole `rem` scale resolves
-  against a 14px root. That is a separate defect; the floor holds either way.
+  finger rather than a font. The bare token resolved to **38.5px** until TASK-601, because `reset.css` sets
+  `html { font-size: var(--b-text-base) }` = 14px and the whole `rem` scale resolves against a 14px root. The
+  token is `max(2.75rem, 44px)` itself now, so these floors repeat it; they stay, so a consumer that re-points the
+  token cannot take a phone tap target under 44px.
 
 Open question this did **not** settle: `b-button` explicitly refuses a `pointer: coarse` query inside a
 component and ships a knob instead, while `b-segmented` applies one and exposes no knob — and it is a filter

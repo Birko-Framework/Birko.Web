@@ -50,6 +50,8 @@
   --b-color-warning-alpha-border: rgba(217, 119, 6, 0.3);
   --b-color-info-alpha-bg: rgba(8, 145, 178, 0.08);
   --b-color-info-alpha-border: rgba(8, 145, 178, 0.3);
+  --b-color-primary-alpha-bg: rgba(37, 99, 235, 0.08);
+  --b-color-primary-alpha-border: rgba(37, 99, 235, 0.3);
 
   /* ── Overlay (neutral semi-transparent for tints, dividers, hover states).
         Themes flip these to light/white on dark surfaces. ── */
@@ -280,13 +282,13 @@
         Applied to <input>/<select>/<textarea> via formControlSheet, to
         `.combo-container` via comboControlSheet, and to b-tag-input's
         container, so every form chrome (plain, searchable, multi-select,
-        tag-input) has the same vertical footprint. Default ≈ 38px matches
-        the natural height of an input padded with --b-space-sm × --b-space-md
-        at --b-text-base font size. Use `size="sm"` / `size="lg"` on the host
+        tag-input) has the same vertical footprint. The px figures below are
+        what each value computes to under reset.css's 14px root, measured
+        (TASK-601). Use `size="sm"` / `size="lg"` on the host
         component to switch to the compact / comfortable variant. ── */
-  --b-control-min-height-sm: 1.75rem;  /* 28px — dense grids, toolbars */
-  --b-control-min-height: 2.375rem;    /* 38px — default */
-  --b-control-min-height-lg: 2.75rem;  /* 44px — touch targets */
+  --b-control-min-height-sm: 1.75rem;  /* 24.5px — dense grids, toolbars */
+  --b-control-min-height: 2.375rem;    /* 33.25px — default */
+  --b-control-min-height-lg: max(2.75rem, 44px);  /* 44px, more if the root grows — touch targets */
 
   /* ── Popover / picker / dropdown widths (rem — tunable in one place) ── */
   --b-date-picker-width: 17rem;       /* 272px */

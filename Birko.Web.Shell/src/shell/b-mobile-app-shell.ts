@@ -17,7 +17,8 @@ import { activeSurface, type Surface } from './mobile-nav.js';
  *   }
  *   define('my-app', MyShell);
  * ```
- * Page content projects through the default `<slot>`; header actions (a sync chip, a language
+ * Page content projects through the default `<slot>`: slot ONE router outlet there, and the shell gives it the band's
+ * height, so every page fills the screen between the bars (TASK-603; see BasePage § Height). Header actions (a sync chip, a language
  * toggle, …) project through `<slot name="actions">`. Nav items are plain anchors, so navigation
  * works without JS; active state is synced from the hash.
  */
@@ -99,6 +100,11 @@ export abstract class BMobileAppShell extends BCoreAppShell {
          an ancestor has a definite height (a bare body with only min-height:100vh does
          not), which drops the bottom nav out of fixed position into normal flow. */
 
+      /* The page gutter (TASK-670). The band below has no padding, so the shell hands BasePage the gutter every phone
+         page needs; it inherits into the slotted pages. Before, each consumer page copied .base-page { padding }, and
+         pages that forgot sat flush against the screen edge. */
+      :host { --b-page-gutter: var(--b-space-lg, 1rem); }
+
       .mobile-topbar {
         display: flex; align-items: center; justify-content: space-between;
         /* Grow by the top safe-area inset and pad the content down, so on a notch /
@@ -119,6 +125,11 @@ export abstract class BMobileAppShell extends BCoreAppShell {
         background: var(--b-bg-gradient, var(--b-bg-secondary));
         -webkit-overflow-scrolling: touch;
       }
+      /* Every page on a phone is the band between the top bar and the bottom nav (TASK-603): the slotted outlet is
+         given its height, so a page's \`height: 100%\` resolves and a row pinned to its bottom sits on the band's. A
+         taller page still scrolls the band. The consumer's outlet carried this rule before (Reps' index.html). One
+         outlet: every element slotted here gets the band's height. */
+      .mobile-content ::slotted(*) { height: 100%; }
 
       .mobile-bottomnav {
         display: flex; flex-shrink: 0;

@@ -4,6 +4,62 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.12 — 2026-12-01
+
+- **A primary tint, as the other four semantic colours have** — Birko TASK-671, from WorkoutTracker (Reps, its
+  TASK-125). `--b-color-primary-alpha-bg` / `-alpha-border` in every theme, derived as the family is (the theme's
+  primary at 0.08 / 0.3 on light surfaces, 0.15 / 0.4 on dark). Finstat gets its own green pair rather than inheriting
+  the light blue. Body text on the tint measures 9.5:1 or more in every theme, in line with the other four tints. The
+  Avalonia themes gain the matching Color / Brush. Generated from `Birko.DesignTokens/tokens.json`. No component uses
+  it yet. Playground `device-fix-check` § 10 (4 checks).
+- **The touch-target token is 44px under the shipped reset** — Birko TASK-601, from WorkoutTracker (Reps, its
+  TASK-147). `tokens.css` documented `--b-control-min-height-lg` as "44px — touch targets", but `reset.css` sets a 14px
+  root, so `2.75rem` computed 38.5px in every app using both. It is `max(2.75rem, 44px)` now: 44px at a 14px or 16px
+  root, and it still grows with a larger root (55px at 20px).
+  - On a desktop pointer, `size="lg"` controls whose height comes from the token grow to 44px: `b-input`,
+    `b-qty-stepper` and the other form controls 42 → 44px, `b-tag-input` 58 → 60px. `-sm` and the default are
+    unchanged (24.5px / 33.25px at the 14px root), and their comments now give those numbers instead of 28 / 38px.
+  - `b-button` is not sized from these tokens and is unchanged; whether it floors itself on a phone is TASK-139.
+  - An app with its own copy of the base tokens (Symbio) keeps its value until it copies this one.
+  - Playground `device-fix-check` § 9 (4 checks).
+- **A page's height resolves: a phone page is the band, a desktop page fills when it asks** — Birko TASK-603, from
+  WorkoutTracker (Reps, its TASK-152). `BasePage`'s `:host { height: 100% }` resolved in no consumer except Reps: the
+  desktop shells' `.app-content-inner` had no height, and the mobile shell left the consumer's outlet at auto.
+  - `BMobileAppShell` gives its slotted outlet the band's height, so every page fills the screen between the bars.
+    Reps can drop its own `#router-outlet { height: 100% }`.
+  - In `BCoreAppShell` / `BSidebarAppShell` / `BAppShell`, a page stays as tall as its content, as before. A page with
+    `fill` (a `protected get fill()` returning true, or the `fill` attribute) gets the band, less what the shell renders
+    above the slot (a breadcrumb), and lays out as a column under its header: its main element takes
+    `flex: 1; min-height: 0` and scrolls its panes. New `FillPageHost` interface.
+  - Nothing moves for a page without `fill`. Playground `backport-smoke` (10 rows) and the `/?fill=1` preview.
+- **Phone pages get their gutter from the shell** — Birko TASK-670, from WorkoutTracker (Reps, its TASK-124). Reps
+  copied `.base-page { padding: var(--b-space-lg) }` into eleven pages, and the two that forgot it had their title 14px
+  off. `BasePage` now pads `.base-page` by `--b-page-gutter`, which `BMobileAppShell` sets to `var(--b-space-lg, 1rem)`.
+  The desktop shells leave it unset (their band is already padded), so nothing changes there.
+  - It's a default: `.base-page { padding: 0 }` in a page, or `--b-page-gutter` on its `:host`, overrides it without
+    `!important`. A page that still carries the copy gets one gutter, not two.
+  - Playground `backport-smoke` (4 rows; the mobile row is red on v0.5.11).
+- **The wake lock says whether it is held** — Birko TASK-604, from WorkoutTracker (Reps, its TASK-165): "the screen went
+  dark" could not be diagnosed, because every failure path of `createWakeLockManager` was silent and nothing read
+  `held`. The manager now has `status` (`idle` / `requesting` / `held` / `released` / `unsupported` / `insecure` /
+  `denied`), `error` (the refusal's name and message) and `onChange(listener)`, which returns a function to stop
+  listening. It stays silent at runtime: no throw, no dialog, no console output. Additive; existing callers are
+  unchanged. A refusal that lands after `release()` reads `idle`, not `denied`. Core README § Screen wake lock;
+  Playground `backport-smoke` (12 rows) and the device demo.
+- **b-form shows an unknown field type instead of drawing a text box; a consumer can register its own** — Birko
+  TASK-929, from Symbio (its TASK-1090): `type: 'segmented'` (meant as `option-group`) rendered a text box with no
+  warning. Such a field now renders an error naming the field and the type, and `console.error` reports it once. The
+  rest of the form works.
+  - `BForm.registerFieldType(type, render)` adds a type of your own for schemas. Its element takes the attributes b-form
+    renders, exposes `inputValue`, and fires `change`. Registering a built-in type, `custom`, or a taken type throws.
+    `BForm.isFieldType(type)` tells whether b-form can draw a type; `BUILT_IN_FIELD_TYPES` is the one list.
+  - The HTML input types `tel`, `url`, `color`, `month`, `week` and `datetime-local` stay accepted, drawn as the text box
+    they always were. Symbio's profile phone is `tel`, which the first survey missed and the release review caught.
+  - A schema with a type that is neither built in, an HTML input type, nor registered now shows that field as an error
+    box, where it was a text box, and the field gives no value and is not validated (so `required` on it cannot block
+    the form). After the review's survey of every consumer form schema, none has such a type (2026-12-01).
+  - Playground `backport-smoke` (10 rows).
+
 ## v0.5.11 — 2026-11-29
 
 - **A form with unsaved input asks before it is left** — Birko TASK-602, found by WorkoutTracker (Reps, its TASK-151):

@@ -1470,7 +1470,7 @@ export class BKanban extends BaseComponent {
   private _whereText(columnId: string, laneId: string, index: number): string {
     return laneId
       ? this.label('label-in-lane', 'bwc.kanban.inLane', '{column}, {lane}, position {position}.', { column: this._columnLabel(columnId), lane: this._laneLabel(columnId, laneId), position: index + 1 })
-      : this.label('label-in-column', 'bwc.kanban.inColumn', 'Column: {column}, position: {position}', { column: this._columnLabel(columnId), position: index + 1 });
+      : this.label('label-in-column', 'bwc.kanban.inColumn', 'Column {column}, position {position}.', { column: this._columnLabel(columnId), position: index + 1 });
   }
 
   private _keyboardMoveCard(direction: 1 | -1): void {

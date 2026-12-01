@@ -780,6 +780,44 @@ Optional features are controlled by what your abstract methods return — no exp
 
 Abstract base classes that eliminate boilerplate across list, detail, and modal pages. Import from `birko-web-shell/pages`.
 
+### How tall a page is (every `BasePage`)
+
+Every page host is `height: 100%`. What that resolves to depends on the shell (TASK-603):
+
+| Shell | A page is | Why |
+|---|---|---|
+| `BMobileAppShell` | **the band** between the top bar and the bottom nav | A phone screen: a row pinned to the page's bottom sits on the band's. The shell gives its slotted outlet the band's height, so slot **one** outlet. A taller page still scrolls the band. |
+| `BCoreAppShell`, `BSidebarAppShell`, `BAppShell` | **as tall as its content**; the band scrolls | A back-office page is a document. |
+| a desktop shell, page with `fill` | **the band**, less what the shell renders above the slot (a breadcrumb) | An app screen: a POS terminal, a board. |
+
+```ts
+class PosPage extends BasePage {
+  protected get fill() { return true; }        // or <s-pos-page fill>
+  protected renderContent() { return `<div class="body">…</div>`; }
+  static get styles() {
+    return super.styles + `.body { flex: 1; min-height: 0; display: grid; /* panes scroll themselves */ }`;
+  }
+}
+```
+
+A fill page lays out as a column under its header (`:host([fill])`). The element that takes the rest says
+`flex: 1; min-height: 0` and scrolls its own panes. The page finds its shell by walking up, so it works inside a router
+outlet too. When it disconnects, the shell lets go, and the next ordinary page is content-height again. Playground:
+`/?fill=1` shows all three.
+
+### The page gutter (every `BasePage`)
+
+`.base-page` is padded by `--b-page-gutter`, and the shell sets it (TASK-670). The padding covers the header and the
+content alike.
+
+| Shell | Gutter |
+|---|---|
+| `BMobileAppShell` | `var(--b-space-lg, 1rem)`: its band has no padding of its own |
+| `BCoreAppShell`, `BSidebarAppShell`, `BAppShell` | none: `.app-content-inner` already pads the band |
+
+It's a default, so override it with an ordinary rule: `.base-page { padding: 0 }` for a full-bleed page (a page's styles
+come after BasePage's), or `--b-page-gutter: <size>` on `:host`. Don't copy the gutter into every page: the shell provides it.
+
 ### Guided tour (every `BasePage`)
 
 A page with a guided tour returns its steps from `tourSteps()`, and `BasePage` renders a `?` button **beside the
