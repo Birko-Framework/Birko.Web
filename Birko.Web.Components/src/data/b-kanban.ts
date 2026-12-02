@@ -97,6 +97,9 @@ export interface KanbanConfig {
   locked?: boolean;
 }
 
+/** How long after focus enters the board its keys are announced: after the screen reader's own focus speech (TASK-1029). */
+const EntryAnnouncementDelayMs = 500;
+
 export class BKanban extends BaseComponent {
   static get observedAttributes() {
     return ['empty-text', 'disabled'];
@@ -952,12 +955,21 @@ export class BKanban extends BaseComponent {
     if (this._ownRefocus || !e.relatedTarget) return;
     const from = e.relatedTarget instanceof HTMLElement ? e.relatedTarget.closest<HTMLElement>('[role="list"]') : null;
     if (from === list) return;
-    // Entering from outside says nothing live: the board's own description already names the tab-stop card's place
-    // (_describeTabStop), and NVDA reads it with the board's name, while Narrator reads the card itself. A live
-    // announcement on entry said the card twice in Narrator (the user's test). Moving to another list says the place
-    // live: NVDA read only "In progress, list" there.
+    // Entering from outside: NVDA reads the board's name and description (which _describeTabStop keeps naming the
+    // tab-stop card's place) and never the card; Narrator reads the card and never the description (the user's tests).
+    // So the board adds, after the focus speech, a live announcement of the board and its keys WITHOUT the card: Narrator
+    // reads it after the card, and NVDA did not read a live text that arrived 400 ms after focus (measured). Moving to
+    // another list says the place live: NVDA read only "In progress, list" there.
     const board = this.$<HTMLElement>('.board');
-    if (!(e.relatedTarget instanceof Node && board?.contains(e.relatedTarget))) return;
+    if (!(e.relatedTarget instanceof Node && board?.contains(e.relatedTarget)))
+    {
+      window.setTimeout(() =>
+      {
+        if (this._keyboardDragging || !this.shadowRoot?.activeElement?.closest('.board')) return;
+        this._say(`${this.label('label-board', 'bwc.kanban.board', 'Kanban board')}. ${this._instructionsText()}`);
+      }, EntryAnnouncementDelayMs);
+      return;
+    }
     this._say(this._placeOf(card, list));
   }
 
