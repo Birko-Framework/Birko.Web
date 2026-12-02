@@ -71,7 +71,7 @@ Toggles expose their state and target:
 
 Use `srOnlySheet` and an `aria-live` region for transient, SR-only feedback:
 
-- `b-kanban` — `.sr-only` `aria-live="polite"` region announces drag-and-drop moves.
+- `b-kanban` — `.sr-only` `aria-live="polite"` region announces drag-and-drop moves. The board is `role="application"` with its keys described (TASK-1029), so NVDA and Narrator switch to focus mode on entering it and Space, the arrows, Enter and Escape reach it; a `disabled` board stays a `group`.
 - `b-command-palette` — `.sr-only` `role="status"` region announces result counts / "Searching…" / "No results".
 - `b-toast` — `role="status"` + `aria-live="polite"` (or `alert` + `assertive` for the error variant). An action button
   sits inside that region, so the announcement names it. A toast never times out while hovered or focused (WCAG

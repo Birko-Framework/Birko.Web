@@ -4,6 +4,22 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.14 — 2026-12-02
+
+- **A screen-reader user can move kanban cards without switching modes** — Birko TASK-1029, found in TASK-954's
+  Narrator test. In their default browse / scan mode NVDA and Narrator kept Space and the arrow keys, so a card could
+  not be picked up, moved or even left for the next one until the user switched modes by hand. The board is now
+  `role="application"`, named (`bwc.kanban.board`, SK / CS) and described by its keys (`bwc.kanban.instructions`):
+  screen readers switch to focus mode on entering it, and every step is announced as before. A `disabled` board stays
+  a browsable group. No visual change.
+  - Where focus lands is said for both readers, which differ on entry. NVDA reads the board's name and description
+    and never the card, so the description names the tab-stop card's place ("To do: Task A, 1 of 2."). Narrator reads
+    the card and never the description, so the board and its keys follow as a live announcement half a second later,
+    without the card; NVDA does not read that late text. Reaching another column says the place
+    (`bwc.kanban.focusPlace`).
+  - Verified with real NVDA 2026.3 (Guidepup) and by the user with Narrator in scan mode: every step reaches the board
+    and is read once (on v0.5.12 none did). Playground `keyboard-check` (TASK-1029 rows).
+
 ## v0.5.13 — 2026-12-02
 
 - **The date pickers name months and days in the app's language** — Birko TASK-1026, found at TASK-782; Symbio worked

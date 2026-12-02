@@ -317,6 +317,9 @@
       "inColumn": "Sloupec {column}, pozice {position}.",
       "dropped": "Přesun dokončen.",
       "cancelled": "Přesun zrušen.",
+      "board": "Kanbanová tabule",
+      "focusPlace": "{list}: {card}, {position} z {count}.",
+      "instructions": "Šipkami se přesouváte mezi kartami. Mezerníkem nebo Enterem kartu zvednete, šipkami ji posunete, Enterem položíte, Escapem zrušíte.",
       "cardCount": {
         "one": "{count} karta",
         "few": "{count} karty",
