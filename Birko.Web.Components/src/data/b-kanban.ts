@@ -312,6 +312,8 @@ export class BKanban extends BaseComponent {
 
   // Keyboard drag state
   private _keyboardDragging = false;
+  /** True while the board puts focus back on a card after a keyboard move (TASK-1029: that focus says no place). */
+  private _ownRefocus = false;
   private _keyboardDragCardId: string | null = null;
   private _keyboardDragColumnId: string | null = null;
   private _keyboardDragIndex = -1;
@@ -426,9 +428,13 @@ export class BKanban extends BaseComponent {
   }
 
   /** What the board's keys do, read when focus enters the board (TASK-1029). */
-  private _boardInstructions(): string {
-    const text = this.label('label-board-instructions', 'bwc.kanban.instructions',
+  private _instructionsText(): string {
+    return this.label('label-board-instructions', 'bwc.kanban.instructions',
       'Arrow keys move between cards. Space or Enter picks a card up, arrow keys move it, Enter drops it, Escape cancels.');
+  }
+
+  private _boardInstructions(): string {
+    const text = this._instructionsText();
     return `<span id="${this.uid}-kb-instr" hidden>${escapeHtml(text)}</span>`;
   }
 
@@ -682,6 +688,7 @@ export class BKanban extends BaseComponent {
         card.tabIndex = 0;
         this._syncCardControls();
       });
+      this.listen(board, 'focusin', (e: Event) => this._sayPlaceOnEntry(e as FocusEvent));
     }
     this._syncCardControls();
   }
@@ -925,6 +932,46 @@ export class BKanban extends BaseComponent {
     this._applyMove(cardId, toColumn, toIndex, toParent, false, toLane);
     this._lastMoves.set(cardId, origin);
     return true;
+  }
+
+  /**
+   * Where focus landed, said when it entered the board or another list (TASK-1029). Measured with NVDA 2026.3 over the
+   * board as an application: Tab into it read the board's name and instructions but not the focused card, and → into
+   * another column read "In progress, list" but not the card; within a list NVDA reads the card itself ("Task D, 2 of 2"),
+   * so a move within one says nothing here. A keyboard move has its own announcements.
+   */
+  private _sayPlaceOnEntry(e: FocusEvent): void {
+    if (this._keyboardDragging) return;
+    const card = (e.target as HTMLElement).closest?.<HTMLElement>('.card');
+    const list = card?.closest<HTMLElement>('[role="list"]');
+    if (!card || !list || card !== e.target) return;
+    // The board putting focus back itself after a keyboard move (a drop, or Escape returning the travelling card): that
+    // move's own announcement ("Drag cancelled.") must not be overwritten (measured with NVDA: Escape read the place).
+    if (this._ownRefocus || !e.relatedTarget) return;
+    const from = e.relatedTarget instanceof HTMLElement ? e.relatedTarget.closest<HTMLElement>('[role="list"]') : null;
+    if (from === list) return;
+    const siblings = [...list.querySelectorAll<HTMLElement>('.card')]
+      .filter(c => (c.dataset.parentId ?? '') === (card.dataset.parentId ?? ''));
+    const text = this.label('label-focus-place', 'bwc.kanban.focusPlace', '{list}: {card}, {position} of {count}.', {
+      list: list.getAttribute('aria-label') ?? '',
+      card: card.getAttribute('aria-label') ?? '',
+      position: siblings.indexOf(card) + 1,
+      count: siblings.length,
+    });
+    // NVDA 2026.3 says either its own focus speech or the live region, never both (measured both ways: written at once,
+    // the place replaced the board's name and instructions; written 400 ms later, it was not read at all). So entering
+    // the board from outside says all of it here, and moving to another list says the place.
+    const board = this.$<HTMLElement>('.board');
+    const entered = !(e.relatedTarget instanceof Node && board?.contains(e.relatedTarget));
+    this._say(entered
+      ? `${this.label('label-board', 'bwc.kanban.board', 'Kanban board')}. ${text} ${this._instructionsText()}`
+      : text);
+  }
+
+  /** Focus a card the board re-rendered after a keyboard move, without saying its place (TASK-1029). */
+  private _refocus(cardEl: HTMLElement | null): void {
+    this._ownRefocus = true;
+    try { cardEl?.focus(); } finally { this._ownRefocus = false; }
   }
 
   /** Write `text` to the live region now, not at the next render. */
@@ -1598,7 +1645,7 @@ export class BKanban extends BaseComponent {
 
     requestAnimationFrame(() => {
       const cardEl = this.$<HTMLElement>(`[data-card-id="${cardId}"]`);
-      cardEl?.focus();
+      this._refocus(cardEl);
     });
   }
 
@@ -1616,7 +1663,7 @@ export class BKanban extends BaseComponent {
     requestAnimationFrame(() => {
       if (cardId) {
         const cardEl = this.$<HTMLElement>(`[data-card-id="${cardId}"]`);
-        cardEl?.focus();
+        this._refocus(cardEl);
       }
     });
   }

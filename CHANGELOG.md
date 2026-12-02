@@ -12,7 +12,9 @@ interchangeable for consumers.
   `role="application"`, named (`bwc.kanban.board`, SK / CS) and described by its keys (`bwc.kanban.instructions`):
   screen readers switch to focus mode on entering it, and every step is announced as before. Inside the board a card
   is read by its title, not browsed line by line. A `disabled` board stays a browsable group. No visual change.
-  Playground `keyboard-check` (TASK-1029 rows, read from the accessibility tree).
+  Verified with NVDA 2026.3 in its default mode: Tab in, ↓, →, Space, arrows, Enter and Escape all reach the board and
+  are read out (on v0.5.12 none did). NVDA read no card on entering the board or another column, so the board says
+  the place itself (`bwc.kanban.focusPlace`, "To do: Task A, 1 of 2."). Playground `keyboard-check` (7 TASK-1029 rows).
 - **The date pickers name months and days in the app's language** — Birko TASK-1026, found at TASK-782; Symbio worked
   around it. `b-date-picker`, `b-datetime-picker` and `b-date-range-picker` took English names unless the app called
   `setLocale` or set `label-months` / `label-days`, so a Slovak app showed "January" and "Mo Tu We". The names now come

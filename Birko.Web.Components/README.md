@@ -1600,6 +1600,14 @@ the reader's browsing keys do not read a card's content: a focused card is read 
 what a card must say in its `title`. A `disabled` board takes no keys and stays a browsable `group`. Chosen over a grip
 handle per card, which would have fixed the pick-up but not moving between cards (the user, 2026-12-02).
 
+Measured with NVDA 2026.3 (driven by Guidepup): it read the board on entry and the column on `→`, never the focused
+card, and it speaks either its own focus speech or the live region, not both. So the board says the place itself:
+entering it from outside says the board, the place and the keys ("Kanban board. To do: Task A, 1 of 2. Arrow keys…"),
+reaching another list says the place (`bwc.kanban.focusPlace`, `label-focus-place`), moving within a list says
+nothing (the screen reader reads the card), and the board's own refocus after a drop or Escape keeps that move's
+text. Known: on Tab out of the board NVDA names the element before the board, while focus is on the one after; it
+does the same on a bare page with any `role="application"` (measured), so it is NVDA's, not the board's.
+
 **Sub-cards (v0.4.22, TASK-961).** `maxNestingDepth` is how deep sub-cards may go: `0` means none (no sub-card strip,
 no toggle), `1` one level, unset no limit. A card dropped on the middle of another becomes its sub-card only within the
 limit, counting the dropped card's own sub-cards; otherwise it lands before or after that card. The column footer

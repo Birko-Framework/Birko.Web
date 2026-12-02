@@ -301,6 +301,7 @@
       "dropped": "Card dropped.",
       "cancelled": "Drag cancelled.",
       "board": "Kanban board",
+      "focusPlace": "{list}: {card}, {position} of {count}.",
       "instructions": "Arrow keys move between cards. Space or Enter picks a card up, arrow keys move it, Enter drops it, Escape cancels.",
       "cardCount": {
         "one": "{count} card",
