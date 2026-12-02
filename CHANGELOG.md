@@ -4,7 +4,7 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
-## Unreleased
+## v0.5.13 — 2026-12-02
 
 - **The date pickers name months and days in the app's language** — Birko TASK-1026, found at TASK-782; Symbio worked
   around it. `b-date-picker`, `b-datetime-picker` and `b-date-range-picker` took English names unless the app called
