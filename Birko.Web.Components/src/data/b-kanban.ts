@@ -687,10 +687,12 @@ export class BKanban extends BaseComponent {
         this.$$<HTMLElement>('.card[tabindex="0"]').forEach(c => { if (c !== card) c.tabIndex = -1; });
         card.tabIndex = 0;
         this._syncCardControls();
+        this._describeTabStop();
       });
       this.listen(board, 'focusin', (e: Event) => this._sayPlaceOnEntry(e as FocusEvent));
     }
     this._syncCardControls();
+    this._describeTabStop();
   }
 
   /** The hidden hint a card with controls points to (TASK-958, D21). */
@@ -950,22 +952,40 @@ export class BKanban extends BaseComponent {
     if (this._ownRefocus || !e.relatedTarget) return;
     const from = e.relatedTarget instanceof HTMLElement ? e.relatedTarget.closest<HTMLElement>('[role="list"]') : null;
     if (from === list) return;
+    // Entering from outside says nothing live: the board's own description already names the tab-stop card's place
+    // (_describeTabStop), and NVDA reads it with the board's name, while Narrator reads the card itself. A live
+    // announcement on entry said the card twice in Narrator (the user's test). Moving to another list says the place
+    // live: NVDA read only "In progress, list" there.
+    const board = this.$<HTMLElement>('.board');
+    if (!(e.relatedTarget instanceof Node && board?.contains(e.relatedTarget))) return;
+    this._say(this._placeOf(card, list));
+  }
+
+  /** "To do: Task A, 1 of 2." — a card's place in its list (TASK-1029). */
+  private _placeOf(card: HTMLElement, list: HTMLElement): string {
     const siblings = [...list.querySelectorAll<HTMLElement>('.card')]
       .filter(c => (c.dataset.parentId ?? '') === (card.dataset.parentId ?? ''));
-    const text = this.label('label-focus-place', 'bwc.kanban.focusPlace', '{list}: {card}, {position} of {count}.', {
+    return this.label('label-focus-place', 'bwc.kanban.focusPlace', '{list}: {card}, {position} of {count}.', {
       list: list.getAttribute('aria-label') ?? '',
       card: card.getAttribute('aria-label') ?? '',
       position: siblings.indexOf(card) + 1,
       count: siblings.length,
     });
-    // NVDA 2026.3 says either its own focus speech or the live region, never both (measured both ways: written at once,
-    // the place replaced the board's name and instructions; written 400 ms later, it was not read at all). So entering
-    // the board from outside says all of it here, and moving to another list says the place.
-    const board = this.$<HTMLElement>('.board');
-    const entered = !(e.relatedTarget instanceof Node && board?.contains(e.relatedTarget));
-    this._say(entered
-      ? `${this.label('label-board', 'bwc.kanban.board', 'Kanban board')}. ${text} ${this._instructionsText()}`
-      : text);
+  }
+
+  /**
+   * Keeps the board's description naming the tab-stop card's place, ahead of the focus that enters the board (TASK-1029):
+   * written when focus arrived, NVDA had already read the old description (measured). After each render and each move of
+   * the tab stop.
+   */
+  private _describeTabStop(): void {
+    const description = this.shadowRoot?.getElementById(`${this.uid}-kb-instr`);
+    if (!description) return;
+    const stop = this.$<HTMLElement>('.card[tabindex="0"]');
+    const list = stop?.closest<HTMLElement>('[role="list"]');
+    description.textContent = stop && list
+      ? `${this._placeOf(stop, list)} ${this._instructionsText()}`
+      : this._instructionsText();
   }
 
   /** Focus a card the board re-rendered after a keyboard move, without saying its place (TASK-1029). */
