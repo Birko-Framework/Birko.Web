@@ -4,6 +4,15 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.15 — 2026-12-02
+
+- **Offline writes queued in the same millisecond are sent in the order they were queued** — Birko TASK-1052, found by
+  this repo's CI on v0.5.14. `ActionQueue` is read in timestamp order, and two writes stamped in one millisecond fell
+  back to their random id, so `SyncManager` could send a later write to an entity before an earlier one and the older
+  value landed last. `enqueue` now stamps each entry later than the newest one queued, read in its own read-write
+  transaction, so timestamps strictly increase in queue order, across tabs too. No database upgrade; writes already
+  queued keep working. Playground `sync-retry-smoke` (§ 4, a frozen clock).
+
 ## v0.5.14 — 2026-12-02
 
 - **A screen-reader user can move kanban cards without switching modes** — Birko TASK-1029, found in TASK-954's
