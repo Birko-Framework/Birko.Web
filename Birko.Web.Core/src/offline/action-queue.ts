@@ -179,9 +179,10 @@ export class ActionQueue {
       const t = db.transaction(STORE_NAME, 'readwrite');
       const done = txComplete(t);
       const store = t.objectStore(STORE_NAME);
-      if (entry.metadata?.supersedes) {
-        // Callbacks, not awaits: every request is issued from the previous one's handler, so the transaction cannot
-        // commit between the deletes and the add.
+      // Callbacks, not awaits: every request is issued from the previous one's handler, so the transaction cannot
+      // commit between the stamp, the deletes and the add.
+      const add = () => {
+        if (!entry.metadata?.supersedes) { store.add(entry); return; }
         const cursor = store.openCursor();
         cursor.onsuccess = () => {
           const c = cursor.result;
@@ -189,9 +190,16 @@ export class ActionQueue {
           if (isSupersededBy(c.value as QueuedAction, entry)) c.delete();
           c.continue();
         };
-      } else {
-        store.add(entry);
-      }
+      };
+      // The queue is read in timestamp order, and equal timestamps would fall back to the random id (TASK-1052). So the
+      // entry is stamped later than the newest one queued, read in this transaction: read-write transactions on one
+      // store run one at a time, across tabs too, so the timestamps strictly increase in the order writes are queued.
+      const newest = store.index('timestamp').openCursor(null, 'prev');
+      newest.onsuccess = () => {
+        const last = (newest.result?.value as QueuedAction | undefined)?.timestamp;
+        if (last !== undefined && entry.timestamp <= last) entry.timestamp = last + 1;
+        add();
+      };
       await done;
     } finally {
       db.close();
