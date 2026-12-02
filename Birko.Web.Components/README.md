@@ -159,8 +159,9 @@ const app = JSON.parse(readFileSync('locales/sk.json', 'utf8'));
 writeFileSync('wwwroot/locales/sk.json', JSON.stringify(deepMerge(lib, app)));
 ```
 
-The Playground's `build.js` does exactly this. Not driven by `bwc.*`: the date pickers' month and day names, which
-are English unless set through the picker's static `setLocale` or its `label-months` / `label-days` (TASK-1026).
+The Playground's `build.js` does exactly this. The date pickers' month and day names need no `bwc.*` key: they come
+from `Intl` in the app's locale, capitalized ("Január", "Po Ut St"), and follow a locale switch (TASK-1026). The
+picker's static `setLocale` and its `label-months` / `label-days` still win.
 
 ```typescript
 import { useI18n, I18n } from 'birko-web-core';
@@ -178,7 +179,7 @@ useI18n(myI18n);          // every BaseComponent re-renders automatically
 
 **Legacy shims kept for back-compat:**
 - `BForm.setTranslate(fn)` — still works; new code should populate `common.required`/`common.minLength`/etc. via the global singleton.
-- `BDatePicker.setLocale({months, days, today, clear})` / `BDatetimePicker.setLocale(...)` / `BTime.setLocale(...)` — still win over global i18n for per-class month/day overrides.
+- `BDatePicker.setLocale({months, days, today, clear})` / `BDatetimePicker.setLocale(...)` / `BTime.setLocale(...)` — still win over global i18n for per-class month/day overrides. Not needed for month and day names any more: the pickers take them from `Intl` in the app's locale (TASK-1026).
 
 ---
 
@@ -709,7 +710,7 @@ Calendar dropdown date picker with locale support.
 ```
 
 ```typescript
-// Set locale once on app init:
+// Month and day names follow the app's locale on their own (Intl, TASK-1026). To override them:
 BDatePicker.setLocale({ months: [...], days: [...], today: 'Dnes', clear: 'Vymazať' });
 ```
 

@@ -629,7 +629,7 @@ wins; i18n is an added layer. Guarded by `i18n-message-smoke.ts` in the playgrou
 fall back to English via `globalT()`. `BForm.setTranslate(fn)` is kept as a deprecated backward-compat shim —
 new code should populate messages via the global singleton instead.
 
-**Date/time locale labels** (months, weekday headers) can be set via `BDatePicker.setLocale({months, days, today, clear})` / `BDatetimePicker.setLocale(...)` / `BTime.setLocale(...)`. These are deprecated shims that win over global i18n but are still honoured for back-compat.
+**Date/time locale labels** (months, weekday headers) come from `Intl.DateTimeFormat` in `getI18n().locale`, through `inputs/calendar-names.ts` (TASK-1026): capitalized, two-letter day headers Monday first, Intl's short forms in the month grid (Czech June / July are "Čvn" / "Čvc"; the first three letters of the long names are both "Čer"). English is exactly the old arrays whatever the browser's ICU says. A picker reads them at every render, so a locale switch re-renders them. `BDatePicker.setLocale({months, days, today, clear})` / `BDatetimePicker.setLocale(...)` / `BDateRangePicker.setLocale(...)` / `BTime.setLocale(...)` and `label-months` / `label-days` still win; names supplied that way keep the grid's three-letter cut. Guarded by Playground `date-picker-locale-check.mjs` (Chrome and Firefox).
 
 ## What NOT to do
 - Do not hardcode colors, spacing, or sizes — always `var(--b-*)`
