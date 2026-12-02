@@ -1592,6 +1592,14 @@ up (`bwc.kanban.pickedUp`, `{card}`), each move (`inColumn` without lanes, `inLa
 Escape (`cancelled`). Each has a `label-*` override (`label-picked-up`, `label-in-column`, `label-dropped`,
 `label-cancelled`), like the board's other strings.
 
+**Screen readers in their default mode (TASK-1029).** The board is `role="application"`, named `bwc.kanban.board`
+("Kanban board", `label-board`) and described by `bwc.kanban.instructions` (`label-board-instructions`). NVDA and
+Narrator kept Space and the arrow keys in browse / scan mode, so a blind user had to switch modes by hand before the
+board's keys existed at all; on entering an application they switch to focus mode on their own. Inside the board
+the reader's browsing keys do not read a card's content: a focused card is read by its title and description, so put
+what a card must say in its `title`. A `disabled` board takes no keys and stays a browsable `group`. Chosen over a grip
+handle per card, which would have fixed the pick-up but not moving between cards (the user, 2026-12-02).
+
 **Sub-cards (v0.4.22, TASK-961).** `maxNestingDepth` is how deep sub-cards may go: `0` means none (no sub-card strip,
 no toggle), `1` one level, unset no limit. A card dropped on the middle of another becomes its sub-card only within the
 limit, counting the dropped card's own sub-cards; otherwise it lands before or after that card. The column footer

@@ -388,23 +388,48 @@ export class BKanban extends BaseComponent {
     if (this._laneLayout() === 'rows' && boardLanes.length) {
       return `
       ${this._boardLock()}
-      <div class="board rows-board" role="group" aria-label="Kanban board"${this._renderStop ? '' : ' tabindex="0"'}
+      <div class="board rows-board" ${this._boardRole()}${this._renderStop ? '' : ' tabindex="0"'}
            style="grid-template-columns: minmax(6rem, max-content) repeat(${this._columns.length}, minmax(var(--b-kanban-col-min-width, 16rem), 1fr));">
         ${this._renderRows(boardLanes, emptyText)}
       </div>
       <div class="sr-only" aria-live="polite">${escapeHtml(this._liveText)}</div>
       ${this._controlsHint()}
+      ${this._boardInstructions()}
     `;
     }
 
     return `
       ${this._boardLock()}
-      <div class="board" role="group" aria-label="Kanban board"${this._renderStop ? '' : ' tabindex="0"'}>
+      <div class="board" ${this._boardRole()}${this._renderStop ? '' : ' tabindex="0"'}>
         ${columnsHtml}
       </div>
       <div class="sr-only" aria-live="polite">${escapeHtml(this._liveText)}</div>
       ${this._controlsHint()}
+      ${this._boardInstructions()}
     `;
+  }
+
+  /**
+   * The board's role (TASK-1029). In their default browse / scan mode NVDA and Narrator keep Space and the arrow keys
+   * for themselves, so a card could not be picked up, moved or even left for the next one without switching modes by
+   * hand: the card is a list item, not an interactive role (found in TASK-954's Narrator test). As `application`, the
+   * board puts a screen reader in focus mode when focus enters it, and every key of the board's keyboard model reaches
+   * it, announced as before. The cost, the user's choice over a grip handle per card (2026-12-02): inside the board the
+   * reader's own browsing keys do not read a card's content; a focused card is read by its title and description.
+   * A disabled board takes no keys, so it stays a group and its content stays browsable.
+   */
+  private _boardRole(): string {
+    const name = escapeAttr(this.label('label-board', 'bwc.kanban.board', 'Kanban board'));
+    return this.boolAttr('disabled')
+      ? `role="group" aria-label="${name}"`
+      : `role="application" aria-label="${name}" aria-describedby="${this.uid}-kb-instr"`;
+  }
+
+  /** What the board's keys do, read when focus enters the board (TASK-1029). */
+  private _boardInstructions(): string {
+    const text = this.label('label-board-instructions', 'bwc.kanban.instructions',
+      'Arrow keys move between cards. Space or Enter picks a card up, arrow keys move it, Enter drops it, Escape cancels.');
+    return `<span id="${this.uid}-kb-instr" hidden>${escapeHtml(text)}</span>`;
   }
 
   /**

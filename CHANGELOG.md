@@ -6,6 +6,13 @@ interchangeable for consumers.
 
 ## v0.5.13 — 2026-12-02
 
+- **A screen-reader user can move kanban cards without switching modes** — Birko TASK-1029, found in TASK-954's
+  Narrator test. In their default browse / scan mode NVDA and Narrator kept Space and the arrow keys, so a card could
+  not be picked up, moved or even left for the next one until the user switched modes by hand. The board is now
+  `role="application"`, named (`bwc.kanban.board`, SK / CS) and described by its keys (`bwc.kanban.instructions`):
+  screen readers switch to focus mode on entering it, and every step is announced as before. Inside the board a card
+  is read by its title, not browsed line by line. A `disabled` board stays a browsable group. No visual change.
+  Playground `keyboard-check` (TASK-1029 rows, read from the accessibility tree).
 - **The date pickers name months and days in the app's language** — Birko TASK-1026, found at TASK-782; Symbio worked
   around it. `b-date-picker`, `b-datetime-picker` and `b-date-range-picker` took English names unless the app called
   `setLocale` or set `label-months` / `label-days`, so a Slovak app showed "January" and "Mo Tu We". The names now come

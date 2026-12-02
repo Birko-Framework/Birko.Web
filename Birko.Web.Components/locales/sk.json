@@ -317,6 +317,8 @@
       "inColumn": "Stĺpec {column}, pozícia {position}.",
       "dropped": "Presun dokončený.",
       "cancelled": "Presun zrušený.",
+      "board": "Kanbanová tabuľa",
+      "instructions": "Šípkami sa presúvate medzi kartami. Medzerníkom alebo Enterom kartu zdvihnete, šípkami ju posuniete, Enterom položíte, Escapom zrušíte.",
       "cardCount": {
         "one": "{count} karta",
         "few": "{count} karty",

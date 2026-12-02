@@ -300,6 +300,8 @@
       "inColumn": "Column {column}, position {position}.",
       "dropped": "Card dropped.",
       "cancelled": "Drag cancelled.",
+      "board": "Kanban board",
+      "instructions": "Arrow keys move between cards. Space or Enter picks a card up, arrow keys move it, Enter drops it, Escape cancels.",
       "cardCount": {
         "one": "{count} card",
         "other": "{count} cards"
