@@ -1600,12 +1600,13 @@ the reader's browsing keys do not read a card's content: a focused card is read 
 what a card must say in its `title`. A `disabled` board takes no keys and stays a browsable `group`. Chosen over a grip
 handle per card, which would have fixed the pick-up but not moving between cards (the user, 2026-12-02).
 
-Measured with NVDA 2026.3 (driven by Guidepup): it read the board on entry and the column on `→`, never the focused
-card, and it speaks either its own focus speech or the live region, not both. So the board says the place itself:
-entering it from outside says the board, the place and the keys ("Kanban board. To do: Task A, 1 of 2. Arrow keys…"),
-reaching another list says the place (`bwc.kanban.focusPlace`, `label-focus-place`), moving within a list says
-nothing (the screen reader reads the card), and the board's own refocus after a drop or Escape keeps that move's
-text. Known: on Tab out of the board NVDA names the element before the board, while focus is on the one after; it
+The two screen readers differ on entering the board, measured with NVDA 2026.3 (driven by Guidepup) and by the user
+with Narrator. NVDA reads the board's name and description and never the focused card; Narrator reads the card and
+never the description. So the description is kept naming the tab-stop card's place ("To do: Task A, 1 of 2.",
+`bwc.kanban.focusPlace`, `label-focus-place`) before focus arrives, and half a second after entry the board and its
+keys are announced live without the card, which Narrator reads and NVDA does not. Reaching another list says the place
+live (NVDA read only the list there), moving within a list says nothing (the screen reader reads the card), and the
+board's own refocus after a drop or Escape keeps that move's text. Known: on Tab out of the board NVDA names the element before the board, while focus is on the one after; it
 does the same on a bare page with any `role="application"` (measured), so it is NVDA's, not the board's.
 
 **Sub-cards (v0.4.22, TASK-961).** `maxNestingDepth` is how deep sub-cards may go: `0` means none (no sub-card strip,
