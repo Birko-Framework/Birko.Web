@@ -424,7 +424,7 @@ Calendar picker. Renders its own panel by default; `native` swaps in `<input typ
 | `min` / `max` | ISO date bounds |
 | `native` | boolean — use the browser's own `<input type="date">` instead of the custom panel |
 | `label-today` / `label-clear` | string (footer buttons) |
-| `label-months` / `label-days` | JSON array of names — per-instance locale override |
+| `label-months` / `label-days` | JSON array of names — per-instance override of the names, which otherwise come from `Intl` in the app's locale |
 
 | Event | Detail |
 |-------|--------|

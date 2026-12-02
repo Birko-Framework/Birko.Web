@@ -4,6 +4,16 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## Unreleased
+
+- **The date pickers name months and days in the app's language** — Birko TASK-1026, found at TASK-782; Symbio worked
+  around it. `b-date-picker`, `b-datetime-picker` and `b-date-range-picker` took English names unless the app called
+  `setLocale` or set `label-months` / `label-days`, so a Slovak app showed "January" and "Mo Tu We". The names now come
+  from `Intl` in `getI18n().locale`: capitalized ("Január", "Po Ut St Št Pi So Ne"), and the month grid uses Intl's
+  short forms (Czech "Čvn" / "Čvc", where three letters gave "Čer" twice). A locale switch re-renders them. English
+  is unchanged; `setLocale` and the `label-*` attributes still win. Symbio can drop its `syncDatePickerLocale`.
+  Playground `date-picker-locale-check.mjs` (39 checks, Chrome and Firefox).
+
 ## v0.5.12 — 2026-12-01
 
 - **A primary tint, as the other four semantic colours have** — Birko TASK-671, from WorkoutTracker (Reps, its

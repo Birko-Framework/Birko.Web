@@ -1,6 +1,7 @@
 import { FormControlComponent, define, t } from 'birko-web-core';
 import { formFieldSheet, formControlSheet } from '../shared-styles';
 import { renderField, fieldAria } from './label-hint';
+import { calendarNames } from './calendar-names';
 import {
   triggerAria, panelAria, setExpanded, focusIntoPanel, refreshKeepingFocus, returnFocus, clearButton,
   TYPING_GUARD_ATTRS, guardTyping, navAria, dayAria,
@@ -56,11 +57,6 @@ function formatDisplay(iso: string): string {
   return `${pad(p.day)}.${pad(p.month + 1)}.${p.year}`;
 }
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const DAY_HEADERS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 export interface RangeValue { start: string; end: string; }
 export interface RangePreset { label: string; start: string; end: string; }
@@ -282,7 +278,7 @@ export class BDateRangePicker extends FormControlComponent {
     if (custom) {
       try { return JSON.parse(custom); } catch { /* fallback */ }
     }
-    return _globalLocale.months ?? MONTH_NAMES;
+    return _globalLocale.months ?? calendarNames().months;
   }
 
   private _dayHeaders(): string[] {
@@ -290,7 +286,7 @@ export class BDateRangePicker extends FormControlComponent {
     if (custom) {
       try { return JSON.parse(custom); } catch { /* fallback */ }
     }
-    return _globalLocale.days ?? DAY_HEADERS;
+    return _globalLocale.days ?? calendarNames().days;
   }
 
   private _label(attrName: string, localeKey: keyof typeof _globalLocale, i18nKey: string, fallback: string): string {

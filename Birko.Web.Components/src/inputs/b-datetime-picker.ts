@@ -2,6 +2,7 @@ import { FormControlComponent, define, t } from 'birko-web-core';
 import { formFieldSheet, formControlSheet, timeStepperSheet } from '../shared-styles';
 import { renderTimeStepper, wireTimeStepper } from './time-stepper';
 import { renderField, fieldAria } from './label-hint';
+import { calendarNames } from './calendar-names';
 import {
   triggerAria, panelAria, setExpanded, focusIntoPanel, refreshKeepingFocus, returnFocus, clearButton,
   TYPING_GUARD_ATTRS, guardTyping, navAria, dayAria,
@@ -50,11 +51,6 @@ function parseDateTime(s: string): { year: number; month: number; day: number; h
   return { year: y, month: m, day: d, hour, minute };
 }
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const DAY_HEADERS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 let _globalLocale: { months?: string[]; days?: string[]; today?: string; clear?: string; now?: string } = {};
 
@@ -217,13 +213,19 @@ export class BDatetimePicker extends FormControlComponent {
   private _months(): string[] {
     const custom = this.attr('label-months');
     if (custom) { try { return JSON.parse(custom); } catch { /* fallback */ } }
-    return _globalLocale.months ?? MONTH_NAMES;
+    return _globalLocale.months ?? calendarNames().months;
+  }
+
+  /** The month grid's names: Intl's short forms, or the first three letters of names the app supplied. */
+  private _monthsShort(): string[] {
+    const supplied = this.hasAttribute('label-months') || _globalLocale.months !== undefined;
+    return supplied ? this._months().map(n => n.slice(0, 3)) : calendarNames().monthsShort;
   }
 
   private _dayHeaders(): string[] {
     const custom = this.attr('label-days');
     if (custom) { try { return JSON.parse(custom); } catch { /* fallback */ } }
-    return _globalLocale.days ?? DAY_HEADERS;
+    return _globalLocale.days ?? calendarNames().days;
   }
 
   private _todayLabel(): string {
@@ -359,6 +361,7 @@ export class BDatetimePicker extends FormControlComponent {
 
   private _renderMonthPicker(): string {
     const months = this._months();
+    const short = this._monthsShort();
     const now = new Date();
     const y = this._viewYear;
 
@@ -370,7 +373,7 @@ export class BDatetimePicker extends FormControlComponent {
       </div>
       <div class="dp-months">
         ${months.map((name, i) =>
-          `<button class="dp-month ${y === now.getFullYear() && i === now.getMonth() ? 'current' : ''}" data-month="${i}">${name.slice(0, 3)}</button>`
+          `<button class="dp-month ${y === now.getFullYear() && i === now.getMonth() ? 'current' : ''}" data-month="${i}">${short[i] ?? name.slice(0, 3)}</button>`
         ).join('')}
       </div>
     `;
