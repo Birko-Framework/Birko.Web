@@ -23,7 +23,8 @@ import { SlideTrack, prefersReducedMotion } from './slide-track';
  * keyboard users still reach it; touch users without hover do not see it — the consumer's call).
  *
  * Opt-ins for a band of many cards (TASK-1057), every default unchanged: `no-dots` renders no dot row (arrows, swipe and
- * the live status stay); `step="page"` makes the arrows and autoplay move by the slides in view, the last step ending
+ * the live status stay); `no-arrows` renders no arrows (the dots, swipe and status stay), and with both set the dots
+ * stay anyway, so a keyboard can always move it (the owner's call: off-screen slides are inert); `step="page"` makes the arrows and autoplay move by the slides in view, the last step ending
  * exactly on the last full view, with a dot per page; `arrows="beside"` puts the arrows in their own space at the two
  * ends, the viewport between them, instead of over the first and last slide. The arrows are also CSS parts
  * (`::part(arrow)`, `::part(prev)`, `::part(next)`) for any other placement.
@@ -31,7 +32,7 @@ import { SlideTrack, prefersReducedMotion } from './slide-track';
 export class BCarousel extends BaseComponent {
   static get observedAttributes() {
     return [
-      'label', 'autoplay', 'loop', 'per-view', 'no-dots', 'step', 'arrows',
+      'label', 'autoplay', 'loop', 'per-view', 'no-dots', 'no-arrows', 'step', 'arrows',
       'label-previous', 'label-next', 'label-play', 'label-pause', 'label-go-to-page', 'label-status-page',
     ];
   }
@@ -125,15 +126,18 @@ export class BCarousel extends BaseComponent {
     const rotation = this.autoplayAllowed()
       ? `<button type="button" class="round-btn rotation" aria-label="${escapeAttr(this.rotationLabel())}">${this.rotationIcon()}</button>`
       : '';
-    const prevBtn = multi ? `<button type="button" class="round-btn arrow prev" part="arrow prev" aria-label="${escapeAttr(this.label('label-previous', 'bwc.carousel.previous', 'Previous slide'))}"><span aria-hidden="true">&#8249;</span></button>` : '';
-    const nextBtn = multi ? `<button type="button" class="round-btn arrow next" part="arrow next" aria-label="${escapeAttr(this.label('label-next', 'bwc.carousel.next', 'Next slide'))}"><span aria-hidden="true">&#8250;</span></button>` : '';
+    // no-arrows drops them; the dots are then the keyboard's way to move, so they stay even under no-dots.
+    const showArrows = multi && !this.boolAttr('no-arrows');
+    const showDots = multi && (!this.boolAttr('no-dots') || !showArrows);
+    const prevBtn = showArrows ? `<button type="button" class="round-btn arrow prev" part="arrow prev" aria-label="${escapeAttr(this.label('label-previous', 'bwc.carousel.previous', 'Previous slide'))}"><span aria-hidden="true">&#8249;</span></button>` : '';
+    const nextBtn = showArrows ? `<button type="button" class="round-btn arrow next" part="arrow next" aria-label="${escapeAttr(this.label('label-next', 'bwc.carousel.next', 'Next slide'))}"><span aria-hidden="true">&#8250;</span></button>` : '';
     // Beside the viewport the arrows sit in reading order around it, so Tab meets them where they are drawn; over it
     // they keep their place after the slides, as before.
     const beside = this.attr('arrows') === 'beside';
     const viewport = '<div class="viewport"><slot></slot></div>';
     const stage = beside ? `${prevBtn}${viewport}${nextBtn}` : `${viewport}${prevBtn}${nextBtn}`;
     const paged = this.paged();
-    const dots = multi && !this.boolAttr('no-dots')
+    const dots = showDots
       ? `<div class="dots">${this.positions().map((start, i) => `<button type="button" class="dot" data-index="${start}"
             aria-label="${escapeAttr(paged
               ? this.label('label-go-to-page', 'bwc.carousel.goToPage', 'Page {index}', { index: i + 1 })
