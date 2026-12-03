@@ -440,7 +440,7 @@ each file alone), on a component with no `exports` entry, and on one missing fro
 | Tag | Class | Key methods | Key attributes |
 |-----|-------|-------------|----------------|
 | `<b-carousel>` | BCarousel | `next()`, `prev()`, `goTo(i)`, `index` | `label`, `per-view` (1–6; or `--b-carousel-per-view` in CSS — consumer CSS wins, so breakpoints are plain media queries), `loop`, `autoplay` (ms, default 5000); slides = light-DOM children; `--b-carousel-gap`; event `slide-change` `{index}` |
-| `<b-gallery>` | BGallery | `show(i)`, `index`, `openZoom()`, `closeZoom()` | `label`, `index` (start image; later changes navigate), `zoom-close-outside` (opt-in: click beside the zoomed image closes); slides = light-DOM `<img>` with `alt`, optional `data-thumb` / `data-full`; `--b-gallery-aspect-ratio`, `--b-gallery-thumb-size`; events `image-change` `{index}`, `zoom-open`, `zoom-close` |
+| `<b-gallery>` | BGallery | `show(i)`, `index`, `openZoom()`, `closeZoom()` | `label`, `index` (start image; later changes navigate), `zoom-close-outside` (opt-in: click beside the zoomed image closes); the thumbnail strip scrolls between ‹ › buttons (hidden when every thumbnail fits; `label-previous-photos` / `label-next-photos`), and a magnified zoom pans by mouse drag, touch or the arrow keys (Enter / Space magnify), with no scrollbars (`label-zoom-pane`); slides = light-DOM `<img>` with `alt`, optional `data-thumb` / `data-full`; `--b-gallery-aspect-ratio`, `--b-gallery-thumb-size`; events `image-change` `{index}`, `zoom-open`, `zoom-close` |
 | `<b-card>` | BCard | — | `header`, `padding` (none\|sm\|md\|lg\|xl) |
 | `<b-accordion>` | BAccordion | `setItems([{id,header,open?,disabled?}])`, `open(id)`, `close(id)`, `toggle(id)`, `openAll()`, `closeAll()`, `getOpen()` | `multiple` (allow several open), `size` (sm\|md\|lg — header footprint); body via `slot="{id}"`; event `toggle` `{id,open}` |
 | `<b-button-group>` | BButtonGroup | — | `label` (aria-label); default slot of b-buttons rendered as one bordered cluster |
@@ -641,6 +641,15 @@ new code should populate messages via the global singleton instead.
 - Do not interpolate caller/user-supplied strings straight into a template's `innerHTML` — escape with `escapeHtml`/`escapeAttr` from `dom-utils.ts`, or set them via `textContent`. Raw interpolation is a stored/reflected-XSS sink (see the b-confirm-dialog fix below).
 
 ## Recent Updates
+
+### b-gallery: strip arrows, and a zoom moved by dragging (2026-12-03, TASK-1055)
+
+For FlowerFurStudio's product page (its FEATURE-004 D27). The thumbnail strip's scrollbar is gone; it scrolls between `‹ ›`
+buttons (`.round-btn` from `slideNavSheet`) beside it, so no thumbnail is covered (owner's choice). A click scrolls about
+the strip's width, smooth unless reduced motion; each is disabled at its end, and both are hidden when everything fits.
+The zoom pane hides its scrollbars too: a mouse drags a magnified photo (a click without movement still toggles), touch
+pans natively, and the focused pane moves with the arrow keys; Enter / Space magnify, so a keyboard can zoom at all. Keys
+`bwc.gallery.previousPhotos`, `nextPhotos`, `zoomPane` (en, sk, cs). Playground: `gallery-smoke`, `device-fix-check` (real mouse).
 
 ### Key tips stay over the menu they label (2026-11-04, TASK-813)
 

@@ -1,7 +1,7 @@
 import { BaseComponent, define } from 'birko-web-core';
 import { announce, escapeAttr } from '../dom-utils';
 import { closeButtonSheet, dialogBaseSheet, slideNavSheet, srOnlySheet } from '../shared-styles';
-import { SlideTrack } from './slide-track';
+import { SlideTrack, prefersReducedMotion } from './slide-track';
 import { showModal } from '../modal-stack';
 
 /**
@@ -21,6 +21,7 @@ export class BGallery extends BaseComponent {
     return [
       'label', 'index',
       'label-previous', 'label-next', 'label-zoom', 'label-close', 'label-image',
+      'label-previous-photos', 'label-next-photos', 'label-zoom-pane',
     ];
   }
 
@@ -57,13 +58,26 @@ export class BGallery extends BaseComponent {
         object-fit: contain;
       }
       .zoom-btn { position: absolute; z-index: 1; bottom: var(--b-space-sm, 0.5rem); inset-inline-end: var(--b-space-sm, 0.5rem); }
-      .thumbs {
+      /* The strip scrolls between its own ‹ › buttons (owner's choice, 2026-12-03: beside it, so no thumbnail is ever
+         covered). The scrollbar is hidden; swipe, a trackpad and keyboard focus still scroll it. */
+      .thumbs-row {
         display: flex;
+        align-items: center;
         gap: var(--b-space-xs, 0.25rem);
         margin-top: var(--b-space-sm, 0.5rem);
-        overflow-x: auto;
-        scrollbar-width: thin;
       }
+      .thumbs {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        gap: var(--b-space-xs, 0.25rem);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+      }
+      .thumbs::-webkit-scrollbar { display: none; }
+      .strip-btn { flex: none; }
+      .strip-btn[hidden] { display: none; }
       .thumb {
         flex: none;
         box-sizing: border-box;
@@ -85,7 +99,8 @@ export class BGallery extends BaseComponent {
          container query rem is the ROOT size, so 30rem was 420px under a 14px root and a ~410px desktop product
          column got dots (owner's walkthrough). A phone column (~343px) is under 24rem at a 14px or 16px root. */
       @container (max-width: 24rem) {
-        .thumbs { justify-content: center; gap: var(--b-space-2xs, 0.125rem); margin-top: var(--b-space-xs, 0.25rem); }
+        .thumbs-row { margin-top: var(--b-space-xs, 0.25rem); }
+        .thumbs { justify-content: center; gap: var(--b-space-2xs, 0.125rem); }
         .thumb {
           display: inline-flex; align-items: center; justify-content: center;
           width: auto; height: auto; min-width: max(1.5rem, 24px); min-height: max(1.5rem, 24px);
@@ -135,10 +150,18 @@ export class BGallery extends BaseComponent {
         padding: var(--b-space-sm, 0.5rem) var(--b-space-md, 0.75rem);
       }
       .zoom-count { color: var(--b-text-secondary); font-variant-numeric: tabular-nums; }
-      .zoom-pane { position: relative; flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; }
-      .zoom-img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; }
+      /* Still a scroll container, so touch pans it natively; the scrollbars are hidden and a mouse drags it instead. */
+      .zoom-pane {
+        position: relative; flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center;
+        scrollbar-width: none;
+      }
+      .zoom-pane::-webkit-scrollbar { display: none; }
+      .zoom-pane:focus-visible { outline: none; box-shadow: inset var(--b-focus-ring); }
+      .zoom-img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; -webkit-user-drag: none; }
       .zoom-pane.magnified { place-items: start; }
-      .zoom-pane.magnified .zoom-img { max-width: none; max-height: none; width: 200%; cursor: zoom-out; }
+      .zoom-pane.magnified .zoom-img { max-width: none; max-height: none; width: 200%; cursor: grab; }
+      .zoom-pane.dragging { user-select: none; -webkit-user-select: none; }
+      .zoom-pane.dragging .zoom-img { cursor: grabbing; }
       .zoom .arrow { top: 50%; }
     `;
   }
@@ -189,13 +212,18 @@ export class BGallery extends BaseComponent {
     const arrows = (cls: string) => multi ? `
           <button type="button" class="round-btn arrow prev ${cls}" aria-label="${prevLabel}"><span aria-hidden="true">&#8249;</span></button>
           <button type="button" class="round-btn arrow next ${cls}" aria-label="${nextLabel}"><span aria-hidden="true">&#8250;</span></button>` : '';
+    // The strip's buttons start hidden; syncStrip shows them once it has measured that the thumbnails overflow.
+    const stripBtn = (dir: 'prev' | 'next') => `<button type="button" class="round-btn strip-btn strip-${dir}" hidden
+          aria-label="${escapeAttr(dir === 'prev'
+            ? this.label('label-previous-photos', 'bwc.gallery.previousPhotos', 'Previous photos')
+            : this.label('label-next-photos', 'bwc.gallery.nextPhotos', 'Next photos'))}"><span aria-hidden="true">${dir === 'prev' ? '&#8249;' : '&#8250;'}</span></button>`;
     const thumbs = multi
-      ? `<div class="thumbs" role="group" aria-label="${escapeAttr(this.label('label-images', 'bwc.gallery.images', 'Images'))}">${slides.map((s, i) => {
+      ? `<div class="thumbs-row">${stripBtn('prev')}<div class="thumbs" role="group" aria-label="${escapeAttr(this.label('label-images', 'bwc.gallery.images', 'Images'))}">${slides.map((s, i) => {
           const img = this.imgOf(s);
           const src = img?.dataset.thumb || img?.currentSrc || img?.getAttribute('src') || '';
           return `<button type="button" class="thumb" data-index="${i}" aria-label="${escapeAttr(this.imageName(i))}"
               aria-current="${i === this._index}">${src ? `<img src="${escapeAttr(src)}" alt="" loading="lazy" draggable="false">` : ''}<span class="pip" aria-hidden="true"></span></button>`;
-        }).join('')}</div>`
+        }).join('')}</div>${stripBtn('next')}</div>`
       : '';
     const zoomLabel = escapeAttr(this.label('label-zoom', 'bwc.gallery.zoom', 'Enlarge image'));
     return `
@@ -213,7 +241,7 @@ export class BGallery extends BaseComponent {
               <span class="zoom-count"></span>
               <button type="button" class="close-btn" aria-label="${escapeAttr(this.label('label-close', 'bwc.common.close', 'Close'))}">&times;</button>
             </div>
-            <div class="zoom-pane"><img class="zoom-img" alt=""></div>
+            <div class="zoom-pane" tabindex="0" role="group" aria-label="${escapeAttr(this.label('label-zoom-pane', 'bwc.gallery.zoomPane', 'Enlarged photo. Enter magnifies it, the arrow keys move it.'))}"><img class="zoom-img" alt="" draggable="false"></div>
             ${arrows('in-zoom')}
           </div>
         </dialog>
@@ -243,6 +271,15 @@ export class BGallery extends BaseComponent {
     for (const thumb of this.$$<HTMLButtonElement>('.thumb')) {
       this.listen(thumb, 'click', () => this.goTo(Number(thumb.dataset.index), true));
     }
+    const strip = this.$<HTMLElement>('.thumbs');
+    if (strip) {
+      this.listen(strip, 'scroll', () => this.syncStrip(), { passive: true });
+      const stripPrev = this.$('.strip-prev');
+      const stripNext = this.$('.strip-next');
+      if (stripPrev) this.listen(stripPrev, 'click', () => this.scrollStrip(-1));
+      if (stripNext) this.listen(stripNext, 'click', () => this.scrollStrip(1));
+      this._resize?.observe(strip);
+    }
     const zoomBtn = this.$('.zoom-btn');
     if (zoomBtn) this.listen(zoomBtn, 'click', () => this.openZoom());
 
@@ -261,6 +298,7 @@ export class BGallery extends BaseComponent {
       const pane = this.$('.zoom-pane');
       const img = this.$<HTMLImageElement>('.zoom-img');
       if (pane && img) {
+        this.bindPanning(pane, img);
         this.listen<MouseEvent>(img, 'click', (e) => this.toggleMagnify(pane, img, e));
         // Opt-in: the zoom fills the screen, so there is no backdrop — `zoom-close-outside` makes the empty space
         // around the image close it, lightbox-style. Off by default, so a stray tap beside the image while panning
@@ -281,12 +319,18 @@ export class BGallery extends BaseComponent {
     this._index = this.clamp(this._index);
     this.syncSlides();
     this.syncControls();
+    this.syncStrip();
     if (this._track.nearestIndex() !== this._index) this._track.scrollTo(this._index, false);
   }
 
   protected onMount() {
-    this._resize = new ResizeObserver(() => this._track?.scrollTo(this._index, false));
+    this._resize = new ResizeObserver(() => {
+      this._track?.scrollTo(this._index, false);
+      this.syncStrip();
+    });
     this._resize.observe(this);
+    const strip = this.$<HTMLElement>('.thumbs');
+    if (strip) this._resize.observe(strip);
   }
 
   protected onUnmount() {
@@ -397,11 +441,115 @@ export class BGallery extends BaseComponent {
     return best;
   }
 
-  /** Click to magnify ×2 around the point clicked; click again to fit. Pinch is the browser's own. */
-  private toggleMagnify(pane: HTMLElement, img: HTMLImageElement, e: MouseEvent): void {
+  // ── thumbnail strip ────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * The strip's ‹ › buttons: shown only while the thumbnails overflow it, each disabled at its own end. Read in
+   * scroll-start terms (`|scrollLeft|`), so a right-to-left page, where scrollLeft runs negative, is right too.
+   */
+  private syncStrip(): void {
+    const strip = this.$<HTMLElement>('.thumbs');
+    const prev = this.$<HTMLButtonElement>('.strip-prev');
+    const next = this.$<HTMLButtonElement>('.strip-next');
+    if (!strip || !prev || !next) return;
+    const room = strip.scrollWidth - strip.clientWidth;
+    const overflows = room > 1;
+    prev.hidden = !overflows;
+    next.hidden = !overflows;
+    if (!overflows) return;
+    const at = Math.abs(strip.scrollLeft);
+    prev.disabled = at <= 1;
+    next.disabled = at >= room - 1;
+  }
+
+  /** Scroll the strip by about its visible width towards its start (-1) or end (1). */
+  private scrollStrip(towardsEnd: -1 | 1): void {
+    const strip = this.$<HTMLElement>('.thumbs');
+    if (!strip) return;
+    const rtl = getComputedStyle(strip).direction === 'rtl';
+    // A thumbnail's width short of the full view, so the last one partly seen stays in sight as a landmark.
+    const thumb = strip.querySelector<HTMLElement>('.thumb')?.offsetWidth ?? 0;
+    const step = Math.max(strip.clientWidth - thumb, strip.clientWidth / 2);
+    strip.scrollBy({ left: towardsEnd * (rtl ? -1 : 1) * step, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }
+
+  // ── zoom panning ───────────────────────────────────────────────────────────────────────────────────
+
+  private _panClickSuppressed = false;
+
+  /**
+   * Moving a magnified photo without scrollbars: a mouse drags it (pointer events; touch keeps the browser's own
+   * panning, since the pane is still a scroll container), and the arrow keys move it while the pane has focus; Enter
+   * or Space magnify and fit it from the keyboard. A press that moves no more than a few pixels is still a click, so
+   * clicking toggles the magnification as before; the click that ends a drag does not.
+   */
+  private bindPanning(pane: HTMLElement, img: HTMLImageElement): void {
+    const DragThreshold = 4;
+    let drag: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | null = null;
+    const pannable = () => pane.scrollWidth > pane.clientWidth || pane.scrollHeight > pane.clientHeight;
+    const end = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) this._panClickSuppressed = true;
+      pane.classList.remove('dragging');
+      if (pane.hasPointerCapture(e.pointerId)) pane.releasePointerCapture(e.pointerId);
+      drag = null;
+    };
+    this.listen<PointerEvent>(pane, 'pointerdown', (e) => {
+      this._panClickSuppressed = false;
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !pannable()) return;
+      e.preventDefault(); // no text selection and no native image drag
+      pane.focus({ preventScroll: true });
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: pane.scrollLeft, top: pane.scrollTop, moved: false };
+    });
+    this.listen<PointerEvent>(pane, 'pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (!drag.moved) {
+        if (Math.hypot(dx, dy) <= DragThreshold) return;
+        drag.moved = true;
+        pane.classList.add('dragging');
+        // Throws for a pointer the browser no longer counts as active; the drag still works without capture.
+        try { pane.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+      }
+      pane.scrollLeft = drag.left - dx;
+      pane.scrollTop = drag.top - dy;
+    });
+    this.listen<PointerEvent>(pane, 'pointerup', end);
+    this.listen<PointerEvent>(pane, 'pointercancel', end);
+    // The click a drag ends with is swallowed before it reaches the image (toggle) or the pane (zoom-close-outside).
+    this.listen<MouseEvent>(pane, 'click', (e) => {
+      if (!this._panClickSuppressed) return;
+      this._panClickSuppressed = false;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }, { capture: true });
+    this.listen<KeyboardEvent>(pane, 'keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.toggleMagnify(pane, img, null);
+        return;
+      }
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!step || !pannable()) return;
+      e.preventDefault();
+      pane.scrollBy({
+        left: step[0] * pane.clientWidth * 0.1,
+        top: step[1] * pane.clientHeight * 0.1,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
+    });
+  }
+
+  /**
+   * Click to magnify ×2 around the point clicked; click again to fit. From the keyboard (`e` null) around the
+   * centre. Pinch is the browser's own.
+   */
+  private toggleMagnify(pane: HTMLElement, img: HTMLImageElement, e: MouseEvent | null): void {
     const r = img.getBoundingClientRect();
-    const fx = r.width ? (e.clientX - r.left) / r.width : 0.5;
-    const fy = r.height ? (e.clientY - r.top) / r.height : 0.5;
+    const fx = e && r.width ? (e.clientX - r.left) / r.width : 0.5;
+    const fy = e && r.height ? (e.clientY - r.top) / r.height : 0.5;
     const on = pane.classList.toggle('magnified');
     if (!on) return;
     pane.scrollLeft = img.offsetWidth * fx - pane.clientWidth / 2;

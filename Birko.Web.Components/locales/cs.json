@@ -161,7 +161,10 @@
       "image": "Obrázek {index}",
       "zoom": "Zvětšit obrázek",
       "zoomCount": "{index} / {count}",
-      "status": "Obrázek {index} z {count}: {name}"
+      "status": "Obrázek {index} z {count}: {name}",
+      "previousPhotos": "Předchozí fotky",
+      "nextPhotos": "Další fotky",
+      "zoomPane": "Zvětšená fotka. Enter ji přiblíží, šipky s ní posouvají."
     },
     "qtyStepper": {
       "decrement": "Snížit",
