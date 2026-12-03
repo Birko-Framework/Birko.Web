@@ -4,6 +4,14 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.18 — 2026-12-03
+
+- **b-ribbon: the right-click Quick Access menu stays open on macOS and Linux** — Birko TASK-1056, found by Birko.Web's
+  CI on its Linux runner. Those systems fire the context menu with the mouse button still down, and the button's release
+  closed the menu that had just opened, so a Mac or Linux user could not add a command to the Quick Access Toolbar with
+  the mouse. The menu now opens once the button is released; Windows, the menu key and Shift+F10 are unchanged.
+  keyboard-check, which now plays that order on any OS, is back in CI.
+
 ## v0.5.17 — 2026-12-03
 
 - **b-carousel: options for a band of many cards** — Birko TASK-1057, for FlowerFurStudio's home bands. Every default
