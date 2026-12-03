@@ -19,6 +19,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      repeat:
+        description: 'Runs per browser check (TASK-1030 measures the flake rate with 20)'
+        required: false
+        default: '1'
 
 jobs:
   typecheck:
@@ -105,7 +110,87 @@ jobs:
           PG_SKIP_FONT_METRIC_CHECKS: '1'
         run: node verify.mjs
 
-      # Not run here, deliberately: device-fix-check.mjs (headless Chrome on ubuntu has no pointing device, so its
-      # fine-pointer half cannot be represented; see pages.yml), and the trusted-input checks (keyboard-check.mjs and
-      # its siblings), which have shown environmental focus flakes locally. They stay local gates; moving them into CI
-      # is TASK-1030.
+  # The Playground's other browser checks (TASK-1030), one job each so a red run names its check. Every push runs each
+  # once; a manual run with `repeat` runs each that many times and reports how many failed, which is how the flake
+  # rate was measured before a check was let in.
+  #  - device-fix-check: the runner has no pointing device, so a desktop pointer could not be represented (pages.yml);
+  #    the Playground's launcher now declares a fine pointer, which reproduced and fixed that locally.
+  #  - The trusted-input checks (keyboard-check and its siblings) showed environmental focus flakes locally; the
+  #    launcher's focus emulation addresses those, and the repeat runs measure what is left.
+  # Local only, each for its own reason: cross-engine-check (Firefox) and webkit-check (WebKit) need browsers this job
+  # does not install; subpath-check is the Pages deploy's own gate (pages.yml); entry-points-check and verify.mjs run in
+  # the playground job above.
+  browser-checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          - keyboard-check
+          - table-rows-keyboard-check
+          - leave-guard-check
+          - locale-switch-check
+          - escape-in-modal-check
+          - focus-ring-check
+          - sortable-drag-check
+          - tree-drag-check
+          - sync-dead-focus-check
+          - toast-announce-check
+          - ribbon-a11y-check
+          - ribbon-mixed-check
+          - category-ribbon-check
+          - contextual-ribbon-check
+          - overlay-footer-check
+          - split-transition-check
+          - theme-roundtrip-check
+          - date-picker-locale-check
+          - country-select-po-check
+          - a11y-name-check
+          - a11y-description-check
+          - rerender-leak-check
+          - locale-keys-check
+          - i18n-gaps-check
+          - testing-smoke-check
+          - device-fix-check
+    steps:
+      - name: Check out Birko.Web (the change under test)
+        uses: actions/checkout@v4
+        with:
+          path: Birko/Web
+
+      - name: Check out the Playground
+        uses: actions/checkout@v4
+        with:
+          repository: Birko-Framework/Birko.Web.Playground
+          path: Birko/Consumers/Birko.Web.Playground
+          token: ${{ secrets.BIRKO_CI_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Birko/Consumers/Birko.Web.Playground/package-lock.json
+
+      - name: Install the Playground
+        working-directory: Birko/Consumers/Birko.Web.Playground
+        run: npm ci
+
+      - name: Bundle the Playground against this commit
+        working-directory: Birko/Consumers/Birko.Web.Playground
+        run: node build.js
+
+      # Each run's output is kept in the log; the summary line is what the flake measurement reads.
+      - name: ${{ matrix.check }} (x${{ github.event.inputs.repeat || '1' }})
+        working-directory: Birko/Consumers/Birko.Web.Playground
+        env:
+          PG_SKIP_FONT_METRIC_CHECKS: '1'
+          REPEAT: ${{ github.event.inputs.repeat || '1' }}
+        run: |
+          failed=0
+          for i in $(seq 1 "$REPEAT"); do
+            echo "::group::${{ matrix.check }} run $i of $REPEAT"
+            if node ${{ matrix.check }}.mjs; then echo "run $i: pass"; else echo "run $i: FAIL"; failed=$((failed + 1)); fi
+            echo "::endgroup::"
+          done
+          echo "${{ matrix.check }}: $failed of $REPEAT runs failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$failed" -eq 0
