@@ -100,7 +100,8 @@ export class BGallery extends BaseComponent {
          column got dots (owner's walkthrough). A phone column (~343px) is under 24rem at a 14px or 16px root. */
       @container (max-width: 24rem) {
         .thumbs-row { margin-top: var(--b-space-xs, 0.25rem); }
-        .thumbs { justify-content: center; gap: var(--b-space-2xs, 0.125rem); }
+        /* safe: a centred row that overflows would put its first dots out of reach of scrolling */
+        .thumbs { justify-content: safe center; gap: var(--b-space-2xs, 0.125rem); }
         .thumb {
           display: inline-flex; align-items: center; justify-content: center;
           width: auto; height: auto; min-width: max(1.5rem, 24px); min-height: max(1.5rem, 24px);
@@ -453,7 +454,11 @@ export class BGallery extends BaseComponent {
     const next = this.$<HTMLButtonElement>('.strip-next');
     if (!strip || !prev || !next) return;
     const room = strip.scrollWidth - strip.clientWidth;
-    const overflows = room > 1;
+    // Measured against the whole row, not the strip: shown buttons take room from the strip, so a strip measured with
+    // them in place kept overflowing and kept them shown even when every thumbnail fits the row (measured in Chrome:
+    // narrowed to dots, 10 dots fitting 300px still had both buttons and the first dot clipped).
+    const row = strip.parentElement;
+    const overflows = strip.scrollWidth > (row?.clientWidth ?? strip.clientWidth) + 1;
     prev.hidden = !overflows;
     next.hidden = !overflows;
     if (!overflows) return;
@@ -534,11 +539,9 @@ export class BGallery extends BaseComponent {
       const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!step || !pannable()) return;
       e.preventDefault();
-      pane.scrollBy({
-        left: step[0] * pane.clientWidth * 0.1,
-        top: step[1] * pane.clientHeight * 0.1,
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      });
+      // Instant, a tenth of the pane per key: a smooth scroll was cancelled by the next key, so a quick → ↓ or a held
+      // key barely moved the photo (found in the human test, Chrome). Held, the repeats move it continuously anyway.
+      pane.scrollBy({ left: step[0] * pane.clientWidth * 0.1, top: step[1] * pane.clientHeight * 0.1, behavior: 'instant' });
     });
   }
 
