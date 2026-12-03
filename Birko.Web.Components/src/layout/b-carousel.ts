@@ -21,12 +21,18 @@ import { SlideTrack, prefersReducedMotion } from './slide-track';
  * keyboard focus enters, and has a stop / start control: always visible by default, or with
  * `rotation-control="hover"` only while the carousel is hovered or has keyboard focus within (it keeps its tab stop, so
  * keyboard users still reach it; touch users without hover do not see it — the consumer's call).
+ *
+ * Opt-ins for a band of many cards (TASK-1057), every default unchanged: `no-dots` renders no dot row (arrows, swipe and
+ * the live status stay); `step="page"` makes the arrows and autoplay move by the slides in view, the last step ending
+ * exactly on the last full view, with a dot per page; `arrows="beside"` puts the arrows in their own space at the two
+ * ends, the viewport between them, instead of over the first and last slide. The arrows are also CSS parts
+ * (`::part(arrow)`, `::part(prev)`, `::part(next)`) for any other placement.
  */
 export class BCarousel extends BaseComponent {
   static get observedAttributes() {
     return [
-      'label', 'autoplay', 'loop', 'per-view',
-      'label-previous', 'label-next', 'label-play', 'label-pause',
+      'label', 'autoplay', 'loop', 'per-view', 'no-dots', 'step', 'arrows',
+      'label-previous', 'label-next', 'label-play', 'label-pause', 'label-go-to-page', 'label-status-page',
     ];
   }
 
@@ -63,6 +69,10 @@ export class BCarousel extends BaseComponent {
       :host([rotation-control="hover"]) .rotation { opacity: 0; pointer-events: none; transition: opacity 0.15s; }
       :host([rotation-control="hover"]:hover) .rotation,
       :host([rotation-control="hover"]) .carousel[data-keyboard-focus] .rotation { opacity: 1; pointer-events: auto; }
+      /* arrows="beside": the arrows take their own space at the two ends, so none covers a slide (a band of cards). */
+      :host([arrows="beside"]) .stage { display: flex; align-items: center; gap: var(--b-space-xs, 0.25rem); }
+      :host([arrows="beside"]) .viewport { flex: 1; min-width: 0; }
+      :host([arrows="beside"]) .arrow { position: static; transform: none; flex: none; }
     `;
   }
 
@@ -96,12 +106,12 @@ export class BCarousel extends BaseComponent {
 
   next(): void {
     const max = this.maxIndex();
-    if (this._index < max) this.show(this._index + 1, true);
+    if (this._index < max) this.show(Math.min(this._index + this.stepSize(), max), true);
     else if (this.boolAttr('loop')) this.show(0, true);
   }
 
   prev(): void {
-    if (this._index > 0) this.show(this._index - 1, true);
+    if (this._index > 0) this.show(Math.max(this._index - this.stepSize(), 0), true);
     else if (this.boolAttr('loop')) this.show(this.maxIndex(), true);
   }
 
@@ -115,22 +125,25 @@ export class BCarousel extends BaseComponent {
     const rotation = this.autoplayAllowed()
       ? `<button type="button" class="round-btn rotation" aria-label="${escapeAttr(this.rotationLabel())}">${this.rotationIcon()}</button>`
       : '';
-    const arrows = multi ? `
-        <button type="button" class="round-btn arrow prev" aria-label="${escapeAttr(this.label('label-previous', 'bwc.carousel.previous', 'Previous slide'))}"><span aria-hidden="true">&#8249;</span></button>
-        <button type="button" class="round-btn arrow next" aria-label="${escapeAttr(this.label('label-next', 'bwc.carousel.next', 'Next slide'))}"><span aria-hidden="true">&#8250;</span></button>` : '';
-    const positions = this.maxIndex() + 1;
-    const dots = multi
-      ? `<div class="dots">${Array.from({ length: positions }, (_, i) => `<button type="button" class="dot" data-index="${i}"
-            aria-label="${escapeAttr(this.label('label-go-to', 'bwc.carousel.goTo', 'Slide {index}', { index: i + 1 }))}"
-            aria-current="${i === this._index}"><span class="pip" aria-hidden="true"></span></button>`).join('')}</div>`
+    const prevBtn = multi ? `<button type="button" class="round-btn arrow prev" part="arrow prev" aria-label="${escapeAttr(this.label('label-previous', 'bwc.carousel.previous', 'Previous slide'))}"><span aria-hidden="true">&#8249;</span></button>` : '';
+    const nextBtn = multi ? `<button type="button" class="round-btn arrow next" part="arrow next" aria-label="${escapeAttr(this.label('label-next', 'bwc.carousel.next', 'Next slide'))}"><span aria-hidden="true">&#8250;</span></button>` : '';
+    // Beside the viewport the arrows sit in reading order around it, so Tab meets them where they are drawn; over it
+    // they keep their place after the slides, as before.
+    const beside = this.attr('arrows') === 'beside';
+    const viewport = '<div class="viewport"><slot></slot></div>';
+    const stage = beside ? `${prevBtn}${viewport}${nextBtn}` : `${viewport}${prevBtn}${nextBtn}`;
+    const paged = this.paged();
+    const dots = multi && !this.boolAttr('no-dots')
+      ? `<div class="dots">${this.positions().map((start, i) => `<button type="button" class="dot" data-index="${start}"
+            aria-label="${escapeAttr(paged
+              ? this.label('label-go-to-page', 'bwc.carousel.goToPage', 'Page {index}', { index: i + 1 })
+              : this.label('label-go-to', 'bwc.carousel.goTo', 'Slide {index}', { index: i + 1 }))}"
+            aria-current="${start === this.currentPosition()}"><span class="pip" aria-hidden="true"></span></button>`).join('')}</div>`
       : '';
     return `
       <section class="carousel" aria-roledescription="${escapeAttr(role)}"${label ? ` aria-label="${escapeAttr(label)}"` : ''} data-count="${count}"${this._keyboardFocus ? ' data-keyboard-focus' : ''}>
         ${rotation}
-        <div class="stage">
-          <div class="viewport"><slot></slot></div>
-          ${arrows}
-        </div>
+        <div class="stage">${stage}</div>
         ${dots}
         <span class="sr-only" role="status" aria-live="polite"></span>
       </section>`;
@@ -230,6 +243,38 @@ export class BCarousel extends BaseComponent {
     return Math.max(0, this.slides().length - this.perView());
   }
 
+  /** step="page": the arrows and autoplay move by the slides in view. Anything else is one slide, as before. */
+  private paged(): boolean {
+    return this.attr('step') === 'page';
+  }
+
+  private stepSize(): number {
+    return this.paged() ? this.perView() : 1;
+  }
+
+  /**
+   * The indexes a dot goes to: every slide position, or with step="page" every page start (0, per-view, 2 × per-view …)
+   * and the last full view, so the last page shows full rather than half empty.
+   */
+  private positions(): number[] {
+    const max = this.maxIndex();
+    if (!this.paged()) return Array.from({ length: max + 1 }, (_, i) => i);
+    const out: number[] = [];
+    for (let i = 0; i < max; i += this.perView()) out.push(i);
+    out.push(max);
+    return out;
+  }
+
+  /** The position whose dot is current: the index itself, or with step="page" the page it falls in (a swipe can stop between). */
+  private currentPosition(): number {
+    if (!this.paged()) return this._index;
+    const positions = this.positions();
+    if (this._index >= this.maxIndex()) return positions[positions.length - 1];
+    let current = 0;
+    for (const p of positions) if (p <= this._index) current = p;
+    return current;
+  }
+
   /** Navigate: update state at once (so quick presses accumulate), then scroll. */
   private show(index: number, user: boolean): void {
     const i = Math.max(0, Math.min(this.maxIndex(), index));
@@ -243,8 +288,13 @@ export class BCarousel extends BaseComponent {
     this.syncControls();
     this.emit('slide-change', { index: i });
     if (user) {
-      announce(this, this.label('label-status', 'bwc.carousel.status', 'Slide {index} of {count}',
-        { index: i + 1, count: this.slides().length }), this.$('[role="status"]'));
+      const count = this.slides().length;
+      const last = Math.min(count, i + this.perView());
+      // A page of several slides is said as the range in view: "Slides 4 to 6 of 12".
+      const text = this.paged() && last > i + 1
+        ? this.label('label-status-page', 'bwc.carousel.statusPage', 'Slides {from} to {to} of {count}', { from: i + 1, to: last, count })
+        : this.label('label-status', 'bwc.carousel.status', 'Slide {index} of {count}', { index: i + 1, count });
+      announce(this, text, this.$('[role="status"]'));
     }
   }
 
@@ -300,8 +350,9 @@ export class BCarousel extends BaseComponent {
     const next = this.$<HTMLButtonElement>('.next');
     if (prev) prev.disabled = !loop && this._index <= 0;
     if (next) next.disabled = !loop && this._index >= max;
+    const current = this.currentPosition();
     for (const dot of this.$$<HTMLButtonElement>('.dot')) {
-      dot.setAttribute('aria-current', String(Number(dot.dataset.index) === this._index));
+      dot.setAttribute('aria-current', String(Number(dot.dataset.index) === current));
     }
   }
 
@@ -328,7 +379,7 @@ export class BCarousel extends BaseComponent {
     this._timer = setTimeout(() => {
       this._timer = null;
       // Autoplay always wraps — it would otherwise stop at the end with nothing telling the user why.
-      this.show(this._index >= this.maxIndex() ? 0 : this._index + 1, false);
+      this.show(this._index >= this.maxIndex() ? 0 : Math.min(this._index + this.stepSize(), this.maxIndex()), false);
       this.syncAutoplay();
     }, this.interval());
   }

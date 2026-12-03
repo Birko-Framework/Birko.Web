@@ -463,7 +463,7 @@ each file alone), on a component with no `exports` entry, and on one missing fro
 ### Layout (15)
 | Tag | Class | Key methods | Key attributes |
 |-----|-------|-------------|----------------|
-| `<b-carousel>` | BCarousel | `next()`, `prev()`, `goTo(i)`, `index` | `label`, `per-view` (1–6; or `--b-carousel-per-view` in CSS — consumer CSS wins, so breakpoints are plain media queries), `loop`, `autoplay` (ms, default 5000); slides = light-DOM children; `--b-carousel-gap`; event `slide-change` `{index}` |
+| `<b-carousel>` | BCarousel | `next()`, `prev()`, `goTo(i)`, `index` | `label`, `per-view` (1–6; or `--b-carousel-per-view` in CSS — consumer CSS wins, so breakpoints are plain media queries), `loop`, `autoplay` (ms, default 5000), `no-dots` (no dot row), `step="page"` (arrows and autoplay move by the slides in view, a dot per page, ending on the last full view; `step="1"` is the default), `arrows="beside"` (arrows at the two ends, none over a slide); arrows are parts `arrow` + `prev` / `next`; slides = light-DOM children; `--b-carousel-gap`; event `slide-change` `{index}` |
 | `<b-gallery>` | BGallery | `show(i)`, `index`, `openZoom()`, `closeZoom()` | `label`, `index` (start image; later changes navigate), `zoom-close-outside` (opt-in: click beside the zoomed image closes); the thumbnail strip scrolls between ‹ › buttons (hidden when every thumbnail fits; `label-previous-photos` / `label-next-photos`), and a magnified zoom pans by mouse drag, touch or the arrow keys (Enter / Space magnify), with no scrollbars (`label-zoom-pane`); slides = light-DOM `<img>` with `alt`, optional `data-thumb` / `data-full`; `--b-gallery-aspect-ratio`, `--b-gallery-thumb-size`; events `image-change` `{index}`, `zoom-open`, `zoom-close` |
 | `<b-card>` | BCard | — | `header`, `padding` (none\|sm\|md\|lg\|xl) |
 | `<b-accordion>` | BAccordion | `setItems([{id,header,open?,disabled?}])`, `open(id)`, `close(id)`, `toggle(id)`, `openAll()`, `closeAll()`, `getOpen()` | `multiple` (allow several open), `size` (sm\|md\|lg — header footprint); body via `slot="{id}"`; event `toggle` `{id,open}` |
@@ -665,6 +665,16 @@ new code should populate messages via the global singleton instead.
 - Do not interpolate caller/user-supplied strings straight into a template's `innerHTML` — escape with `escapeHtml`/`escapeAttr` from `dom-utils.ts`, or set them via `textContent`. Raw interpolation is a stored/reflected-XSS sink (see the b-confirm-dialog fix below).
 
 ## Recent Updates
+
+### b-carousel: no-dots, step="page", arrows="beside" (2026-12-03, TASK-1057)
+
+For FlowerFurStudio's home bands (its FEATURE-004 D27, TASK-264); every default unchanged. `no-dots` drops the dot row
+(arrows, swipe and the live status stay). `step="page"` moves the arrows and autoplay by the slides in view; the last
+step lands on the last full view, a dot is a page ("Page n", `bwc.carousel.goToPage`), the status says the range
+("Slides 4 to 6 of 10", `bwc.carousel.statusPage`), and between page starts (after a swipe) the page it falls in is
+current. `arrows="beside"` puts the arrows at the two ends, in reading order around the viewport, like b-gallery's strip
+(the owner chose both this and a style hook): the arrows are parts `arrow` + `prev` / `next`. Playground
+`carousel-smoke` 61 → 79.
 
 ### One knob for every touch floor: `--b-touch-target` (2026-12-03, TASK-139)
 
