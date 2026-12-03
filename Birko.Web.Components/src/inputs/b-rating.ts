@@ -107,8 +107,8 @@ export class BRating extends FormControlComponent {
       /* The pickers' touch floor: each star is a 44 x 44 target on a coarse pointer. */
       @media (pointer: coarse) {
         .stars:not(.readonly) .star {
-          min-width: max(var(--b-control-min-height-lg, 2.75rem), 44px);
-          min-height: max(var(--b-control-min-height-lg, 2.75rem), 44px);
+          min-width: var(--b-touch-target, max(var(--b-control-min-height-lg, 2.75rem), 44px));
+          min-height: var(--b-touch-target, max(var(--b-control-min-height-lg, 2.75rem), 44px));
         }
       }
     `;

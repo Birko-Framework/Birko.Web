@@ -211,6 +211,29 @@ any under 16. A new component with a field belongs in `TEXT_ENTRY_CASES`; one de
 the comment above it, with the reason. A case that renders no field scores `0px` and fails — "measured nothing"
 must never read as "measured and fine".
 
+### Touch sizing: repair always; floor tap targets through `--b-touch-target` (MANDATORY)
+
+The owner's rule for the whole catalogue (TASK-139, 2026-12-03). Under `@media (pointer: coarse)` a component may do
+two things, and only these:
+
+- **Repair a platform defect, unconditionally.** The iOS 16px focus-zoom floor above, `b-date-picker` dropping the native
+  field's intrinsic width. These change no design, so nothing opts out of them.
+- **Floor its own tap targets, through one token.** Every such floor reads `--b-touch-target`, with today's floor as the
+  fallback: `min-height: var(--b-touch-target, max(var(--b-control-min-height-lg, 2.75rem), 44px))`. Unset, nothing
+  changes; an app sets it once (`:root { --b-touch-target: 48px }`), or declines it app-wide or for one component
+  (`b-segmented { --b-touch-target: 0px }`; the token inherits into the shadow root). Declined must mean the component's
+  **normal size**, never nothing: a fixed size takes `max(<normal size>, var(--b-touch-target, …))`, and anything else
+  the floor raises (b-segmented's label) follows the same token. A floor with no way out is the defect this rule closes:
+  Shell's filter chips (b-segmented) grew from 19px to 44px on an iPad and no back-office could decline it.
+
+Today: b-segmented (size and label), b-rating's stars, b-qty-stepper's ± buttons, the shared `.round-btn` (carousel and
+gallery arrows) and the time stepper's buttons. **b-button is the exception** (the owner, 2026-12-01): its height is
+part of every toolbar and form the app lays out, so it carries no floor; the app sets `--b-button-padding-y` (its note
+has Reps' rule). Why the rejected options were rejected: per-component tokens are more names for an app to find for
+one decision; dropping the floors (b-button's way everywhere) re-opens the too-small-target defect for every consumer
+that does not know to opt in, Reps included, where it was reported; flooring b-button too would reopen a decided call.
+`device-fix-check` measures each floor by default and declined.
+
 ### `hint` vs `description` (form-control help text)
 
 Two attributes, two presentations, one concept each — do not merge them or add a third:
@@ -403,6 +426,7 @@ each file alone), on a component with no `exports` entry, and on one missing fro
 9. Accessibility — follow the [Accessibility (ARIA / screen readers)](#accessibility-aria--screen-readers) rules: semantic role, `aria-hidden="true"` on decorative elements, validation ARIA via `fieldAria()`/`renderError()` for form controls, `aria-expanded` on expand/collapse toggles
 10. Add to `CLAUDE.md` component table in this file
 11. Import every `b-*` it renders (see above), and add its path to README § Import only what you use
+12. A touch-size rule only as [Touch sizing](#touch-sizing-repair-always-floor-tap-targets-through---b-touch-target-mandatory) allows: platform repairs, and tap-target floors through `--b-touch-target`
 
 ## Component inventory
 
@@ -641,6 +665,15 @@ new code should populate messages via the global singleton instead.
 - Do not interpolate caller/user-supplied strings straight into a template's `innerHTML` — escape with `escapeHtml`/`escapeAttr` from `dom-utils.ts`, or set them via `textContent`. Raw interpolation is a stored/reflected-XSS sink (see the b-confirm-dialog fix below).
 
 ## Recent Updates
+
+### One knob for every touch floor: `--b-touch-target` (2026-12-03, TASK-139)
+
+The owner's rule, now in § Critical rules (Touch sizing). b-segmented, b-rating, b-qty-stepper, the shared round
+buttons and the time stepper floored their tap targets at 44px under a coarse pointer with no way out (Shell's filter
+chips went 19 → 44px on an iPad). Each floor now reads `--b-touch-target`: unset, nothing changes; `48px` raises it;
+`0px`, app-wide or on one component, gives back the desktop size (b-segmented's label included). b-button stays the
+app's call; its note now cites the rule and has Reps' measured padding rule instead of an example that missed 44px.
+`device-fix-check` § 6b measures every floor by default, at 48px, and declined both ways (25 checks).
 
 ### b-gallery: strip arrows, and a zoom moved by dragging (2026-12-03, TASK-1055)
 

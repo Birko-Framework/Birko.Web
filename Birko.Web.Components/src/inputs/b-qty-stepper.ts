@@ -94,10 +94,11 @@ export class BQtyStepper extends FormControlComponent {
         min-height: var(--b-control-min-height-lg, 2.75rem);
       }
       /* Touch floor on the buttons, both axes: a stepper is tapped on a phone more than anywhere else. */
+      /* Through --b-touch-target (TASK-139): declined (0px), max() keeps the desktop size above, never less. */
       @media (pointer: coarse) {
         .step {
-          min-width: max(var(--b-control-min-height-lg, 2.75rem), 44px);
-          min-height: max(var(--b-control-min-height-lg, 2.75rem), 44px);
+          min-width: max(var(--b-control-min-height, 2.375rem), var(--b-touch-target, max(var(--b-control-min-height-lg, 2.75rem), 44px)));
+          min-height: max(var(--b-control-min-height, 2.375rem), var(--b-touch-target, max(var(--b-control-min-height-lg, 2.75rem), 44px)));
         }
       }
     `;

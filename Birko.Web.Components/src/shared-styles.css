@@ -326,7 +326,11 @@ input.has-error:focus, select.has-error:focus {
 }
 /* Touch: full touch-target height, and the iOS 16px focus-zoom floor (TASK-126). */
 @media (pointer: coarse) {
-  .ts-btn { width: 2.25rem; min-height: var(--b-control-min-height-lg, 2.75rem); }
+  /* Through --b-touch-target (TASK-139): declined (0px), the desktop 1.75rem x 2rem; the width follows the token too. */
+  .ts-btn {
+    width: clamp(1.75rem, calc(var(--b-touch-target, 44px) * 1000), 2.25rem);
+    min-height: max(2rem, var(--b-touch-target, var(--b-control-min-height-lg, 2.75rem)));
+  }
   .ts-num { width: 2.75rem; font-size: max(16px, var(--b-text-base, 0.875rem)); }
 }
 
@@ -667,7 +671,7 @@ input.has-error:focus, select.has-error:focus {
 .dot[aria-current="true"] .pip { background: var(--b-color-primary); }
 @media (pointer: coarse) {
   .round-btn {
-    width: max(var(--b-control-min-height-lg, 2.75rem), 44px);
-    height: max(var(--b-control-min-height-lg, 2.75rem), 44px);
+    width: max(var(--b-control-min-height, 2.375rem), var(--b-touch-target, max(var(--b-control-min-height-lg, 2.75rem), 44px)));
+    height: max(var(--b-control-min-height, 2.375rem), var(--b-touch-target, max(var(--b-control-min-height-lg, 2.75rem), 44px)));
   }
 }

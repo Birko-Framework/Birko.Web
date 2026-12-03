@@ -58,11 +58,16 @@ export class BButton extends FormControlComponent {
          * rule's own gap, and re-pointing a global token to reshape one component is the anti-pattern the
          * catalogue exists to remove.
          *
-         * Deliberately NOT a pointer: coarse media query in here: that would re-render every existing
-         * consumer without opt-in (a desktop back-office on a touch-capable laptop reports coarse), and it
-         * makes a component's size depend on the input device rather than on its design. The knob belongs to
-         * the framework, the policy to the app — a phone-first consumer writes the media query itself:
-         *   @media (pointer: coarse) { b-button { --b-button-padding-y: var(--b-space-md); } }
+         * Deliberately NOT a pointer: coarse media query in here, and NOT --b-touch-target. The catalogue's
+         * rule (TASK-139) is that a component floors its own tap targets under a coarse pointer through that
+         * one token (b-segmented, b-rating, b-qty-stepper, the shared round buttons, the time stepper); b-button
+         * is the recorded exception (the owner, 2026-12-01): its height is part of every toolbar and form the
+         * app lays out, so its size is the app's call. The knob belongs to the framework, the policy to the
+         * app. A phone-first consumer sets it itself, derived from the 44px target rather than a rem token,
+         * which the 14px root shrinks (Reps' earlier var(--b-space-md) left its buttons at 38.9px). Reps' rule,
+         * measured by its WebKit lane (height = 2 × padding + one line of text + both borders):
+         *   --b-button-padding-y: max(var(--b-space-md),
+         *     calc((44px - var(--b-line-height-tight, 1.4) * var(--b-text-sm) - 2 * var(--b-border-width, 1px)) / 2));
          */
         padding: var(--b-button-padding-y, var(--b-space-sm)) var(--b-button-padding-x, var(--b-space-lg));
         border: var(--b-border-width, 1px) solid transparent;

@@ -413,6 +413,18 @@ event is cancellable, exactly as with a native submit button. The default is **`
 `<button>` — `b-button` has never submitted anything, so existing consumers wired click handlers, and some
 have `b-button`s inside a form that also listens for `submit`; a native default would fire both on one tap.
 
+**Touch sizing across the catalogue (`--b-touch-target`).** On a touch screen (`pointer: coarse`), b-segmented,
+b-rating, b-qty-stepper, the carousel and gallery arrows and the time stepper's buttons grow to a 44px tap target by
+themselves. One token sets that floor for all of them:
+
+```css
+:root { --b-touch-target: 48px; }          /* a bigger floor everywhere */
+:root { --b-touch-target: 0px; }           /* a dense app: keep the desktop sizes on touch too */
+b-segmented { --b-touch-target: 0px; }     /* or decline it for one component, e.g. Shell's filter chips */
+```
+
+Unset, nothing changes. `b-button` is the exception: its size is the app's call, through the knob below.
+
 **Tap targets.** The default button is ~32px tall — below the ~44px mobile guidance. `--b-button-padding-y`
 raises it without touching the horizontal padding, and applies to every `size`, so one rule covers every call
 site rather than an attribute per button:
