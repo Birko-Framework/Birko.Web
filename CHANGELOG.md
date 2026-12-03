@@ -4,6 +4,22 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.16 — 2026-12-03
+
+- **b-gallery: arrows on the thumbnail strip, and a zoom you move by dragging** — Birko TASK-1055, for FlowerFurStudio's
+  product page. The strip has no scrollbar; it scrolls between `‹ ›` round buttons beside it (none covers a thumbnail),
+  about a width per click, smooth unless reduced motion, each disabled at its end, both hidden when everything fits.
+  The zoom shows no scrollbars: a mouse drags a magnified photo (a click without movement still toggles it), touch
+  pans it, and the arrow keys move it while it has focus; Enter / Space magnify. New keys `bwc.gallery.previousPhotos`,
+  `nextPhotos`, `zoomPane` (en, sk, cs). Human-tested in Chrome, where two defects were found and fixed first.
+- **One knob for every touch floor: `--b-touch-target`** — Birko TASK-139, the owner's rule for the catalogue.
+  b-segmented, b-rating, b-qty-stepper, the carousel and gallery arrows and the time stepper grow to 44px on a touch
+  screen, as before, but now through one token: unset, nothing changes; a value raises it; `0px` (app-wide, or on one
+  component such as Shell's filter chips) keeps the desktop size. `b-button` stays the app's call
+  (`--b-button-padding-y`). Rule in Birko.Web.Components/CLAUDE.md § Critical rules.
+- **CI runs the Playground's browser checks** — Birko TASK-1030. `build-and-test` gains `browser-checks`, one job per
+  check (26, device-fix-check included); a manual run with `repeat` measures flake rates on the runner.
+
 ## v0.5.15 — 2026-12-02
 
 - **Offline writes queued in the same millisecond are sent in the order they were queued** — Birko TASK-1052, found by

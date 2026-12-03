@@ -58,6 +58,11 @@ export class BSegmented extends BaseComponent {
          a WebKit quirk but a missing rule. Consumers cannot fix it: the group lives in this shadow root and
          exposes no CSS part.
 
+         The floor reads --b-touch-target (TASK-139, the owner's rule for the whole catalogue: a component floors its
+         own tap targets under a coarse pointer, always through that one token). Unset, it is the floor below; an app
+         that wants a dense control on touch too declines it, app-wide or here alone: "b-segmented {
+         --b-touch-target: 0px }", which gives back the desktop size and label (Shell's filter chips are b-segmented).
+
          Coarse pointer only, unlike b-button (see its note): a segmented control is legitimately dense in a desktop
          toolbar, and inflating it there would move every existing consumer's layout for no benefit. max(token,
          44px) rather than the bare token: the token resolved to 38.5px under the shipped reset's 14px root until
@@ -74,12 +79,14 @@ export class BSegmented extends BaseComponent {
 
          The label size is raised in the same pass deliberately: a 44px box around 11.4px text is a tappable
          control that still cannot be read at arm's length, which is half a fix. No 16px iOS concern here — the
-         focus-zoom floor applies to focusable *inputs*, and these are buttons. */
+         focus-zoom floor applies to focusable *inputs*, and these are buttons. It follows the same token: clamp()
+         takes the raised size for any real target (the middle term is huge) and the desktop size for 0px (it is 0). */
       @media (pointer: coarse) {
         .segmented button {
-          min-height: max(var(--b-control-min-height-lg, 2.75rem), 44px);
-          min-width: max(var(--b-control-min-height-lg, 2.75rem), 44px);
-          font-size: max(var(--b-text-base, 0.875rem), 14px);
+          min-height: var(--b-touch-target, max(var(--b-control-min-height-lg, 2.75rem), 44px));
+          min-width: var(--b-touch-target, max(var(--b-control-min-height-lg, 2.75rem), 44px));
+          font-size: clamp(var(--b-text-sm, 0.8125rem), calc(var(--b-touch-target, 44px) * 1000),
+            max(var(--b-text-base, 0.875rem), 14px));
         }
       }
       .segmented button:disabled {

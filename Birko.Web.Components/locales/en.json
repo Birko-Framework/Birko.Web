@@ -154,7 +154,10 @@
       "image": "Image {index}",
       "zoom": "Enlarge image",
       "zoomCount": "{index} / {count}",
-      "status": "Image {index} of {count}: {name}"
+      "status": "Image {index} of {count}: {name}",
+      "previousPhotos": "Previous photos",
+      "nextPhotos": "Next photos",
+      "zoomPane": "Enlarged photo. Enter magnifies it, the arrow keys move it."
     },
     "qtyStepper": {
       "decrement": "Decrease",
