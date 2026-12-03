@@ -2250,7 +2250,18 @@ export class BRibbon extends BaseComponent {
           ? this._menuRow('remove', ref, this.label('label-qat-remove', 'bwc.ribbon.qatRemove', 'Remove from Quick Access Toolbar'))
           : this._menuRow('add', ref, this.label('label-qat-add', 'bwc.ribbon.qatAdd', 'Add to Quick Access Toolbar'));
         const at = me.clientX || me.clientY ? { x: me.clientX, y: me.clientY } : el;
-        this._openSharedMenu(html, at, el);
+        // TASK-1056: Linux and macOS fire contextmenu while the button is still down (Windows after it is up, the menu key
+        // with none). Opened then, the menu was closed again by that button's release: a press that starts and ends
+        // outside an auto popover light-dismisses it (measured: 20 of 20 on GitHub's ubuntu runner). So with a button
+        // held, the menu opens once it is released, after the browser has finished with the release.
+        if (me.buttons === 0) { this._openSharedMenu(html, at, el); return; }
+        const open = () => {
+          window.removeEventListener('pointerup', open, true);
+          window.removeEventListener('pointercancel', open, true);
+          setTimeout(() => { if (el.isConnected) this._openSharedMenu(html, at, el); }, 0);
+        };
+        window.addEventListener('pointerup', open, true);
+        window.addEventListener('pointercancel', open, true);
       });
     }
 
