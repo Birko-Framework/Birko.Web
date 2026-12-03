@@ -4,6 +4,15 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.17 — 2026-12-03
+
+- **b-carousel: options for a band of many cards** — Birko TASK-1057, for FlowerFurStudio's home bands. Every default
+  is unchanged. `no-dots` drops the dot row; `no-arrows` drops the arrows (with both, the dots stay, so a keyboard can
+  always move it). `step="page"` moves the arrows and autoplay by the slides in view, the last step landing on the last
+  full view; a dot is then a page ("Page n", `bwc.carousel.goToPage`) and the status says the range ("Slides 4 to 6 of
+  10", `bwc.carousel.statusPage`). `arrows="beside"` puts the arrows at the two ends, in reading order around the band,
+  like b-gallery's strip; the arrows are also CSS parts (`arrow`, `prev`, `next`).
+
 ## v0.5.16 — 2026-12-03
 
 - **b-gallery: arrows on the thumbnail strip, and a zoom you move by dragging** — Birko TASK-1055, for FlowerFurStudio's

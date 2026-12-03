@@ -152,7 +152,9 @@
       "goTo": "Snímek {index}",
       "status": "Snímek {index} z {count}",
       "pause": "Zastavit automatické přehrávání",
-      "play": "Spustit automatické přehrávání"
+      "play": "Spustit automatické přehrávání",
+      "goToPage": "Strana {index}",
+      "statusPage": "Snímky {from} až {to} z {count}"
     },
     "gallery": {
       "previous": "Předchozí obrázek",
