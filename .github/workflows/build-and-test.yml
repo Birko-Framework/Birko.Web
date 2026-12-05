@@ -147,6 +147,8 @@ jobs:
           - category-ribbon-check
           - contextual-ribbon-check
           - overlay-footer-check
+          # TASK-1069: a dialog heading set by `heading` leaves no tooltip inside it.
+          - overlay-heading-check
           - split-transition-check
           - theme-roundtrip-check
           - date-picker-locale-check

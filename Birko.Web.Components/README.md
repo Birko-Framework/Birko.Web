@@ -933,7 +933,7 @@ Slots: default; `b-toolbar` adds `end`
 ### b-modal
 
 ```html
-<b-modal id="my-modal" title="Add Item" size="md">
+<b-modal id="my-modal" heading="Add Item" size="md">
   <b-form id="form"></b-form>
   <footer slot="footer">
     <b-button variant="secondary" id="cancel">Cancel</b-button>
@@ -946,19 +946,22 @@ Slots: default; `b-toolbar` adds `end`
 (document.querySelector('#my-modal') as BModal).open();
 ```
 
-Attributes: `title`, `heading-level` (1–6, default 2), `size` (sm|md|lg|xl|xxl|full)
+Attributes: `heading`, `heading-level` (1–6, default 2), `size` (sm|md|lg|xl|xxl|full); `title` (deprecated)
 Slots: default (body), `footer`
 Methods: `open()`, `close()`
 
-The title renders as an `<h2>` (or `heading-level`) that names the dialog, styled as before; a heading you put inside
-the dialog nests under it, so start at `<h3>`. The title is text: markup in it is shown, not parsed. No `title`, no
-heading.
+`heading` renders as an `<h2>` (or `heading-level`) that names the dialog, styled as before; a heading you put inside
+the dialog nests under it, so start at `<h3>`. It is text: markup in it is shown, not parsed. No `heading`, no heading.
+
+`title` still sets the heading when there is no `heading`, but it is **deprecated**: `title` on an element is also the
+browser's tooltip, and everything inside the dialog inherits it, so hovering any field, button or link showed the
+heading (TASK-1069). The same holds for `b-drawer` and `b-confirm-dialog`.
 Emits: `close`
 
 `sm`–`xxl` cap `max-width` (380 / 520 / 720 / 960 / 1280px via `--b-modal-width{,-sm,-lg,-xl,-xxl}`); the modal stays 90% wide and at most `85vh` tall. `full` is the editor size — the viewport minus `--b-modal-full-inset` (2rem) on all four sides, in **both** axes, so a WYSIWYG field or a complex form editor gets the full height instead of a 85vh cap. Below 640px it goes edge to edge with square corners.
 
 ```html
-<b-modal id="editor-modal" title="Edit article" size="full">
+<b-modal id="editor-modal" heading="Edit article" size="full">
   <b-markdown-editor id="body"></b-markdown-editor>
   <footer slot="footer">
     <b-button variant="secondary" id="cancel">Cancel</b-button>
@@ -970,7 +973,7 @@ Emits: `close`
 ### b-drawer
 
 ```html
-<b-drawer id="settings-drawer" title="Settings" size="md" modal>
+<b-drawer id="settings-drawer" heading="Settings" size="md" modal>
   <!-- content -->
 </b-drawer>
 ```

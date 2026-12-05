@@ -7,7 +7,7 @@ import { escapeHtml, hideEmptyFooter } from '../dom-utils';
 import { showModal } from '../modal-stack';
 
 export class BDrawer extends BaseComponent {
-  static get observedAttributes() { return ['title', 'heading-level', 'size', 'modal', 'label-close']; }
+  static get observedAttributes() { return ['heading', 'title', 'heading-level', 'size', 'modal', 'label-close']; }
 
   static get sharedStyles() {
     return [dialogBaseSheet, closeButtonSheet, overlayHeaderSheet, overlayBodySheet, overlayFooterSheet];
@@ -62,7 +62,9 @@ export class BDrawer extends BaseComponent {
   }
 
   render() {
-    const title = this.attr('title');
+    // `heading` (TASK-1069); `title` still works but is deprecated: a title on the host is also the browser's tooltip,
+    // shown over everything inside the dialog.
+    const title = this.attr('heading') || this.attr('title');
     const titleId = 'drawer-title-' + (this.id || 'default');
     // As b-modal (TASK-580): an h2 by default, `heading-level` 1–6, and text, never HTML (TASK-609).
     const level = Number(this.attr('heading-level', '2'));

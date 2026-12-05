@@ -469,10 +469,10 @@ each file alone), on a component with no `exports` entry, and on one missing fro
 | `<b-accordion>` | BAccordion | `setItems([{id,header,open?,disabled?}])`, `open(id)`, `close(id)`, `toggle(id)`, `openAll()`, `closeAll()`, `getOpen()` | `multiple` (allow several open), `size` (sm\|md\|lg — header footprint); body via `slot="{id}"`; event `toggle` `{id,open}` |
 | `<b-button-group>` | BButtonGroup | — | `label` (aria-label); default slot of b-buttons rendered as one bordered cluster |
 | `<b-toolbar>` | BToolbar | — | `label` (aria-label); default slot (clusters, gap + wrap) + `end` slot (pushed to far edge) |
-| `<b-modal>` | BModal | `open()`, `close()` | `title`, `size` (sm\|md\|lg\|xl\|xxl = `max-width`; `full` = viewport minus `--b-modal-full-inset`, both axes — editor surfaces) |
-| `<b-drawer>` | BDrawer | `open()`, `close()` | `title`, `size` (sm\|md\|lg\|xl\|xxl — no `full`), `modal` |
+| `<b-modal>` | BModal | `open()`, `close()` | `heading` (`title` deprecated: also a tooltip), `size` (sm\|md\|lg\|xl\|xxl = `max-width`; `full` = viewport minus `--b-modal-full-inset`, both axes — editor surfaces) |
+| `<b-drawer>` | BDrawer | `open()`, `close()` | `heading` (`title` deprecated), `size` (sm\|md\|lg\|xl\|xxl — no `full`), `modal` |
 | `<b-tabs>` | BTabs | `setTabs([{id,label}])`, `order` (get/set) | `active`, `reorderable` (drag + Ctrl+Shift+Arrow, emits `tab-reorder`) |
-| `<b-confirm-dialog>` | BConfirmDialog | `show(): Promise<boolean>` | `title`, `message`, `variant` |
+| `<b-confirm-dialog>` | BConfirmDialog | `show(): Promise<boolean>` | `heading` (`title` deprecated), `message`, `variant` |
 | `<b-dropdown-menu>` | BDropdownMenu | `setItems([{id,label,icon?,variant?,divider?}])` | `align` |
 | `<b-tooltip>` | BTooltip | `showFor(anchor, {heading,text,shortcut})`, `hide()` (anchored, top-layer popover) | `text`, `heading`, `shortcut`, `theme` (light), `position` (top\|bottom\|left\|right) |
 | `<b-split-panel>` | BSplitPanel | `sizes` (get/set, CSS lengths only) | `master-width`, `detail-width`, `collapse-at`, `gap`, `static-detail` (opt out of the sticky detail column), `resizable` (separator, pointer + keyboard, emits `split-resize`), `persist-key` |
@@ -665,6 +665,15 @@ new code should populate messages via the global singleton instead.
 - Do not interpolate caller/user-supplied strings straight into a template's `innerHTML` — escape with `escapeHtml`/`escapeAttr` from `dom-utils.ts`, or set them via `textContent`. Raw interpolation is a stored/reflected-XSS sink (see the b-confirm-dialog fix below).
 
 ## Recent Updates
+
+### b-modal, b-drawer, b-confirm-dialog: `heading`; `title` deprecated (2026-12-05, TASK-1069)
+
+For FlowerFurStudio's sign-in window (its TASK-026). The heading came from the host's `title`, which is also the
+browser's tooltip, and everything inside the dialog inherits it: hovering any field, button or link showed the heading
+("Přihlášení" over the form). The three components now read `heading`; `title` still sets the heading when `heading` is
+absent, documented as deprecated. Birko.Web's own callers moved to `heading`: the Shell CRUD, list, split and form-modal
+pages, the `dialogs` helpers (confirm, alert, prompt, choose, form) and `b-data-table`'s bulk confirm, so Symbio's Shell
+modals lose the tooltip with no change of its own. A consumer setting `title` itself switches to `heading`.
 
 ### b-carousel: no-dots, no-arrows, step="page", arrows="beside" (2026-12-03, TASK-1057)
 
