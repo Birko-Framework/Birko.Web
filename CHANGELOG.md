@@ -4,6 +4,15 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.19 — 2026-12-06
+
+- **b-modal, b-drawer, b-confirm-dialog: a `heading` attribute; `title` deprecated** — Birko TASK-1069, for
+  FlowerFurStudio's sign-in. `title` set the heading, but it is also the browser's tooltip, and everything inside the
+  dialog inherited it: hovering a field showed the heading. `heading` sets the heading and the dialog's accessible name
+  with no tooltip, and wins when both are set. `title` still works when `heading` is absent. The Shell pages, the
+  `dialogs` helpers and b-data-table's bulk confirm now set `heading`, so Shell modals lose the tooltip with no change in
+  the consumer. To migrate, rename `title=` to `heading=` on these three elements.
+
 ## v0.5.18 — 2026-12-03
 
 - **b-ribbon: the right-click Quick Access menu stays open on macOS and Linux** — Birko TASK-1056, found by Birko.Web's
