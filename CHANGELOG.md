@@ -4,6 +4,15 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.20 — 2026-12-06
+
+- **b-ribbon: a key pressed while key tips change level acts on the new level** — Birko TASK-1070, found by TASK-1068.
+  After a tab's or a menu's letter, or Escape out of a menu, the next level's tips come a frame or two later. A key in
+  that gap acted on the old level (a tab's letter then a command's letter ended the mode instead of running the
+  command), and the pending level still showed after the mode had ended (a click, then the command tips came back and
+  the next letter ran a command). Keys in the gap now wait and act on the new level; a pending level is dropped when the
+  mode ends or moves on. Escape in the gap steps back from the new level, as a slower Escape did.
+
 ## v0.5.19 — 2026-12-06
 
 - **b-modal, b-drawer, b-confirm-dialog: a `heading` attribute; `title` deprecated** — Birko TASK-1069, for
