@@ -77,7 +77,7 @@ export async function confirm(message: string, opts: ConfirmOptions = {}): Promi
   if (opts.allowHtml) el.setAttribute('message-html', '');
   el.setAttribute('variant', opts.variant ?? 'primary');
   // Always set a (localized) title, else the component falls back to its English 'Confirm'.
-  el.setAttribute('title', opts.title ?? t('bwc.dialog.confirmTitle', undefined, 'Confirm'));
+  el.setAttribute('heading', opts.title ?? t('bwc.dialog.confirmTitle', undefined, 'Confirm'));
   if (opts.confirmText) el.setAttribute('confirm-text', opts.confirmText);
   if (opts.cancelText) el.setAttribute('cancel-text', opts.cancelText);
   document.body.appendChild(el);
@@ -139,7 +139,7 @@ export interface AlertOptions {
 export async function alert(message: string, opts: AlertOptions = {}): Promise<void> {
   const modal = document.createElement('b-modal');
   modal.setAttribute('size', opts.size ?? 'sm');
-  modal.setAttribute('title', opts.title ?? t('bwc.dialog.noticeTitle', undefined, 'Notice'));
+  modal.setAttribute('heading', opts.title ?? t('bwc.dialog.noticeTitle', undefined, 'Notice'));
   appendMessage(modal, message);
   const ok = footerButton(opts.okText ?? t('bwc.dialog.ok', undefined, 'OK'), 'primary');
   modal.appendChild(ok);
@@ -182,7 +182,7 @@ export interface PromptOptions {
 export async function prompt(message: string, opts: PromptOptions = {}): Promise<string | null> {
   const modal = document.createElement('b-modal');
   modal.setAttribute('size', 'sm');
-  modal.setAttribute('title', opts.title ?? t('bwc.dialog.promptTitle', undefined, 'Prompt'));
+  modal.setAttribute('heading', opts.title ?? t('bwc.dialog.promptTitle', undefined, 'Prompt'));
   appendMessage(modal, message);
 
   const input = document.createElement('b-input');
@@ -256,7 +256,7 @@ export async function choose<T = string>(
 ): Promise<T | null> {
   const modal = document.createElement('b-modal');
   modal.setAttribute('size', 'sm');
-  modal.setAttribute('title', opts.title ?? t('bwc.dialog.chooseTitle', undefined, 'Choose'));
+  modal.setAttribute('heading', opts.title ?? t('bwc.dialog.chooseTitle', undefined, 'Choose'));
   appendMessage(modal, message);
 
   const list = document.createElement('div');
@@ -322,7 +322,7 @@ export async function promptForm(
 
   const modal = document.createElement('b-modal');
   modal.setAttribute('size', opts.size ?? 'md');
-  modal.setAttribute('title', opts.title ?? t('bwc.dialog.formTitle', undefined, 'Details'));
+  modal.setAttribute('heading', opts.title ?? t('bwc.dialog.formTitle', undefined, 'Details'));
 
   const form = document.createElement('b-form');
   modal.appendChild(form);
@@ -438,7 +438,7 @@ export async function formModal(
 
   const modal = document.createElement('b-modal');
   modal.setAttribute('size', opts.size ?? 'md');
-  modal.setAttribute('title', opts.title ?? t('bwc.dialog.formTitle', undefined, 'Details'));
+  modal.setAttribute('heading', opts.title ?? t('bwc.dialog.formTitle', undefined, 'Details'));
 
   const form = document.createElement('b-form');
   modal.appendChild(form);

@@ -595,7 +595,7 @@ export class BDataTable extends BaseComponent {
       const message = action.confirmMessage
         ? action.confirmMessage.replace('{count}', String(n))
         : `${confirmDefault} (${n})`;
-      dlg.setAttribute('title', `${action.label} (${n})`);
+      dlg.setAttribute('heading', `${action.label} (${n})`);
       dlg.setAttribute('message', message);
       dlg.setAttribute('confirm-text', action.label);
       dlg.setAttribute('cancel-text', this._l('cancel', 'bwc.common.cancel', 'Cancel'));

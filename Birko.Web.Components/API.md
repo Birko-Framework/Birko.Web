@@ -1352,7 +1352,8 @@ Slots: default (button groups / buttons, laid out with gap + wrap), `end` (pushe
 ### `<b-modal>`
 | Attribute | Values |
 |-----------|--------|
-| `title` | string |
+| `heading` | string (the dialog's heading) |
+| `title` | string, **deprecated**: the heading when `heading` is absent; also the browser's tooltip over the whole dialog |
 | `size` | `sm` \| (default = md) \| `lg` \| `xl` \| `xxl` \| `full` (viewport minus `--b-modal-full-inset`, both axes — editor surfaces) |
 
 | Method | Signature |
@@ -1369,7 +1370,8 @@ Slots: default (body), `footer` (action buttons).
 ### `<b-drawer>`
 | Attribute | Values |
 |-----------|--------|
-| `title` | string |
+| `heading` | string (the drawer's heading) |
+| `title` | string, **deprecated**: as `b-modal`'s |
 | `size` | `sm` \| (default = md) \| `lg` \| `xl` \| `xxl` |
 | `modal` | boolean |
 
@@ -1387,7 +1389,8 @@ Slots: default (body), `footer`.
 ### `<b-confirm-dialog>`
 | Attribute | Values |
 |-----------|--------|
-| `title` | string |
+| `heading` | string (default: localized "Confirm") |
+| `title` | string, **deprecated**: as `b-modal`'s |
 | `message` | string |
 | `confirm-text` | string |
 | `cancel-text` | string |

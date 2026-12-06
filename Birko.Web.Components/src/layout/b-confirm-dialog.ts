@@ -7,7 +7,7 @@ import '../inputs/b-button.js';
 
 export class BConfirmDialog extends BaseComponent {
   static get observedAttributes() {
-    return ['title', 'message', 'message-html', 'confirm-text', 'cancel-text', 'variant'];
+    return ['heading', 'title', 'message', 'message-html', 'confirm-text', 'cancel-text', 'variant'];
   }
 
   private _resolve: ((value: boolean) => void) | null = null;
@@ -52,7 +52,9 @@ export class BConfirmDialog extends BaseComponent {
   }
 
   render() {
-    const title = this.label('title', 'bwc.confirm.title', 'Confirm');
+    // `heading` (TASK-1069); `title` still works but is deprecated: a title on the host is also the browser's tooltip,
+    // shown over everything inside the dialog.
+    const title = this.attr('heading') || this.label('title', 'bwc.confirm.title', 'Confirm');
     const message = this.attr('message');
     const confirmText = this.label('confirm-text', 'bwc.confirm.confirmText', 'Confirm');
     const cancelText = this.label('cancel-text', 'bwc.confirm.cancelText', 'Cancel');

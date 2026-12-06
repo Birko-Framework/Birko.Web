@@ -551,7 +551,7 @@ export abstract class BaseCrudPage<T extends Record<string, unknown>> extends Ba
         ${this.renderFilterRow()}
         ${this.requiredFilterSet ? this.renderContent() : this.renderEmptyFilter()}
         ${hasCrud ? `
-          <b-modal id="modal" title="${escapeHtml(this.modalTitle)}"${sizeAttr}>
+          <b-modal id="modal" heading="${escapeHtml(this.modalTitle)}"${sizeAttr}>
             ${this.renderModalBody()}
             <div slot="footer">
               <b-button id="btn-cancel" variant="ghost">${this.t('bws.common.cancel')}</b-button>
@@ -900,7 +900,7 @@ export abstract class BaseCrudPage<T extends Record<string, unknown>> extends Ba
     form.setSchema(() => this.formSchema ?? schema);
     form.reset();
     form.clearErrors();
-    modal.setAttribute('title', this.t('bws.common.new'));
+    modal.setAttribute('heading', this.t('bws.common.new'));
     modal.open();
     this.onFormReady(form, null);
   }
@@ -917,7 +917,7 @@ export abstract class BaseCrudPage<T extends Record<string, unknown>> extends Ba
 
     this._editingId = id;
     form.setSchema(() => this.editFormSchema ?? schema);
-    modal.setAttribute('title', this.t('bws.common.edit'));
+    modal.setAttribute('heading', this.t('bws.common.edit'));
     saveBtn.setAttribute('loading', '');
     // The modal opens immediately (so the click has feedback) but the FIELDS must not be editable
     // until the pre-fill has landed. Everything below the fetch calls form.reset() + setValues(),

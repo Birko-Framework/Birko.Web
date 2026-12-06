@@ -7,7 +7,7 @@ import { escapeHtml, hideEmptyFooter } from '../dom-utils';
 import { showModal } from '../modal-stack';
 
 export class BModal extends BaseComponent {
-  static get observedAttributes() { return ['title', 'heading-level', 'size', 'label-close']; }
+  static get observedAttributes() { return ['heading', 'title', 'heading-level', 'size', 'label-close']; }
 
   private _previousFocus: HTMLElement | null = null;
 
@@ -63,7 +63,9 @@ export class BModal extends BaseComponent {
   }
 
   render() {
-    const title = this.attr('title');
+    // `heading` (TASK-1069); `title` still works but is deprecated: a title on the host is also the browser's tooltip,
+    // shown over everything inside the dialog.
+    const title = this.attr('heading') || this.attr('title');
     const titleId = 'modal-title-' + (this.id || 'default');
     // h2 by default: a dialog sits under the page's h1. `heading-level` for one opened from deeper in the outline.
     const level = Number(this.attr('heading-level', '2'));

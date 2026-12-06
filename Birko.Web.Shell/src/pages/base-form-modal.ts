@@ -149,7 +149,7 @@ export abstract class BaseFormModal<T extends Record<string, unknown>> extends B
   render(): string {
     const sizeAttr = this.modalSize ? ` size="${this.modalSize}"` : '';
     return `
-      <b-modal id="modal" title="${escapeHtml(this.t(this._editingId !== null ? 'bws.common.edit' : 'bws.common.new'))}"${sizeAttr}>
+      <b-modal id="modal" heading="${escapeHtml(this.t(this._editingId !== null ? 'bws.common.edit' : 'bws.common.new'))}"${sizeAttr}>
         ${this.renderModalBody()}
         <div slot="footer">
           <b-button id="btn-cancel" variant="ghost">${this.t('bws.common.cancel')}</b-button>
@@ -190,7 +190,7 @@ export abstract class BaseFormModal<T extends Record<string, unknown>> extends B
 
     if (id) {
       this._editingId = id;
-      modal.setAttribute('title', this.t('bws.common.edit'));
+      modal.setAttribute('heading', this.t('bws.common.edit'));
       saveBtn?.setAttribute('loading', '');
       modal.open();
 
@@ -218,7 +218,7 @@ export abstract class BaseFormModal<T extends Record<string, unknown>> extends B
       this.onFormReady(form, resp.data);
     } else {
       this._editingId = null;
-      modal.setAttribute('title', this.t('bws.common.new'));
+      modal.setAttribute('heading', this.t('bws.common.new'));
       form.reset();
       form.clearErrors();
       modal.open();
