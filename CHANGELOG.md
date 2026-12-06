@@ -4,6 +4,14 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.21 — 2026-12-06
+
+- **b-chat: a busy mode whose button offers Stop** — Birko TASK-1071, for DraCode's TASK-250. While a reply runs
+  (`busy` attribute or `setBusy(true)`), the button reads Stop when the input is empty and a click emits `stop`; once
+  the person types it reads Send and sends as before, so messages can still be queued. Enter never stops, and a
+  disabled chat never offers Stop. The label is `stopLabel` or `bwc.chat.stop` (en, cs, sk); the button keeps its width
+  as the label switches. Not busy, nothing changes.
+
 ## v0.5.20 — 2026-12-06
 
 - **b-ribbon: a key pressed while key tips change level acts on the new level** — Birko TASK-1070, found by TASK-1068.

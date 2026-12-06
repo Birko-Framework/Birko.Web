@@ -476,7 +476,7 @@ each file alone), on a component with no `exports` entry, and on one missing fro
 | `<b-dropdown-menu>` | BDropdownMenu | `setItems([{id,label,icon?,variant?,divider?}])` | `align` |
 | `<b-tooltip>` | BTooltip | `showFor(anchor, {heading,text,shortcut})`, `hide()` (anchored, top-layer popover) | `text`, `heading`, `shortcut`, `theme` (light), `position` (top\|bottom\|left\|right) |
 | `<b-split-panel>` | BSplitPanel | `sizes` (get/set, CSS lengths only) | `master-width`, `detail-width`, `collapse-at`, `gap`, `static-detail` (opt out of the sticky detail column), `resizable` (separator, pointer + keyboard, emits `split-resize`), `persist-key` |
-| `<b-chat>` | BChat | `setMessages([])`, `appendMessage()`, `setConfig()` | `placeholder`, `disabled` |
+| `<b-chat>` | BChat | `setMessages([])`, `addMessage()`, `setConfig()`, `setBusy()` | `placeholder`, `disabled`, `busy` |
 | `<b-tour>` | BTour / `tour` singleton | `tour.start(steps, {id})`, `tour.reset(id)`, `tour.seen(id)` | guided onboarding: spotlight + anchored popover, Esc/←/→ keys, once-per-user via localStorage |
 
 ### Data (18)
@@ -665,6 +665,14 @@ new code should populate messages via the global singleton instead.
 - Do not interpolate caller/user-supplied strings straight into a template's `innerHTML` — escape with `escapeHtml`/`escapeAttr` from `dom-utils.ts`, or set them via `textContent`. Raw interpolation is a stored/reflected-XSS sink (see the b-confirm-dialog fix below).
 
 ## Recent Updates
+
+### b-chat: a busy mode whose button offers Stop (2026-12-06, TASK-1071)
+
+For DraCode's TASK-250 (a Stop button for a running agent reply). The one button only sent, and only with text, and it
+lives in the shadow root. `busy` / `setBusy(busy)`: with the input empty the button reads Stop (`stopLabel`, else
+`bwc.chat.stop`) and emits `stop`; typing turns it back to Send, which sends as before (queued messages still work);
+Enter never stops; `disabled` wins. Both labels share one grid cell, so the width does not jump. Playground
+`chat-busy-check` (in CI). The README's b-chat example was wrong (`send` carries `{ text }`, not `{ value }`; `addMessage`, not `appendMessage`; no `showAvatar`); fixed.
 
 ### b-modal, b-drawer, b-confirm-dialog: `heading`; `title` deprecated (2026-12-05, TASK-1069)
 

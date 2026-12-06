@@ -1123,7 +1123,7 @@ const chat = document.querySelector('b-chat') as BChat;
 
 chat.setConfig({
   placeholder: 'Ask anything…',
-  showAvatar: true,
+  showTimestamps: true,
 } satisfies ChatConfig);
 
 chat.setMessages([
@@ -1131,20 +1131,28 @@ chat.setMessages([
   { id: '2', role: 'assistant', content: 'How can I help?' },
 ]);
 
-chat.appendMessage({ id: '3', role: 'user', content: 'Tell me a joke' });
+chat.addMessage({ id: '3', role: 'user', content: 'Tell me a joke' });
 
 chat.addEventListener('send', e => {
-  const text = (e as CustomEvent<{ value: string }>).detail.value;
-  // ... call API, append assistant reply
+  const text = (e as CustomEvent<{ text: string }>).detail.text;
+  chat.setBusy(true);   // a reply is running: the button offers Stop while the input is empty
+  // ... call API, append assistant reply, then chat.setBusy(false)
 });
+chat.addEventListener('stop', () => { /* cancel the running reply */ });
 ```
+
+**Busy mode** (`busy` attribute or `setBusy(busy)`, TASK-1071): while a reply runs, the button reads **Stop** when the
+input is empty (or only spaces), and a click emits `stop` (no detail). As soon as the person types it reads Send again and
+sends as usual, so messages can still be queued; Enter always sends and never stops. `disabled` wins: a disabled chat
+never offers Stop. The label is `stopLabel` (config), else `bwc.chat.stop`; both labels share one cell, so the button
+keeps its width as it switches, and its accessible name is the label showing.
 
 `placeholder` (attribute or config) and `sendLabel` are plain text: `b-chat` escapes them, so pass them unescaped —
 escaping them yourself shows the entities (TASK-945, v0.4.20). Unset, they and the chat's other texts come from
-`bwc.chat.*` (`placeholder`, `send`, `empty`, `typing`, `sending`, `failed`). A message's time is formatted in the app's
+`bwc.chat.*` (`placeholder`, `send`, `stop`, `empty`, `typing`, `sending`, `failed`). A message's time is formatted in the app's
 locale (`getFormatter().time`), not the browser's (TASK-1009).
 
-Emits: `send` → `{ value }`, `message-click` → `{ message }`
+Emits: `send` → `{ text }`, `stop` (busy, input empty), `retry` → `{ messageId }`
 
 ---
 
