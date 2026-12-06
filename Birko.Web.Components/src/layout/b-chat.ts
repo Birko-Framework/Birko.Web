@@ -24,6 +24,8 @@ export interface ChatConfig {
   showTyping?: boolean;
   /** Label for the send button */
   sendLabel?: string;
+  /** Label the button shows while busy with an empty input (default `bwc.chat.stop`, "Stop") */
+  stopLabel?: string;
   /** Max height of the message area before scrolling */
   maxHeight?: string;
 }
@@ -42,12 +44,14 @@ export interface ChatConfig {
  * - `updateMessage(id, updates)` — update a message in-place (for streaming)
  * - `setTyping(isTyping)` — show/hide typing indicator
  * - `setConfig(config)` — configure appearance
+ * - `setBusy(busy)` — a reply is running: the button offers Stop while the input is empty (also the `busy` attribute)
  * - `clearMessages()` — clear all messages
  * - `focusInput()` — focus the input box
  *
  * Events:
  * - `send` — user submitted a message (detail: { text: string })
  * - `retry` — user clicked retry on an errored message (detail: { messageId: string })
+ * - `stop` — user clicked Stop while busy (no detail)
  *
  * Slots:
  * - `header` — optional header content above messages
@@ -60,7 +64,7 @@ export class BChat extends BaseComponent {
   private _config: ChatConfig = {};
 
   static get observedAttributes() {
-    return ['disabled', 'placeholder'];
+    return ['disabled', 'placeholder', 'busy'];
   }
 
   static get styles() {
@@ -254,6 +258,13 @@ export class BChat extends BaseComponent {
         opacity: var(--b-disabled-opacity, 0.5);
         cursor: not-allowed;
       }
+      /* Busy (TASK-1071): both labels share one grid cell, so the button keeps the wider one's width as it switches. */
+      .send-btn.dual {
+        display: inline-grid;
+        justify-items: center;
+      }
+      .send-btn.dual > .lbl { grid-area: 1 / 1; }
+      .send-btn.dual > .lbl.off { visibility: hidden; }
       .send-btn:focus-visible {
         box-shadow: var(--b-focus-ring, 0 0 0 3px rgba(37, 99, 235, 0.15));
         outline: none;
@@ -296,6 +307,9 @@ export class BChat extends BaseComponent {
     const placeholder = escapeHtml(this._config.placeholder ?? this.label('placeholder', 'bwc.chat.placeholder', 'Type a message...'));
     const sendLabel = escapeHtml(this._config.sendLabel ?? t('bwc.chat.send', undefined, 'Send'));
     const showTimestamps = this._config.showTimestamps !== false;
+    // Busy and not disabled: the button carries both labels; `_syncButton` shows the one that applies.
+    const dual = this.boolAttr('busy') && !disabled;
+    const stopLabel = escapeHtml(this._config.stopLabel ?? t('bwc.chat.stop', undefined, 'Stop'));
 
     const messagesHtml = this._messages.length === 0
       ? `<div class="empty-state">${escapeHtml(t('bwc.chat.empty', undefined, 'No messages yet'))}</div>`
@@ -317,7 +331,9 @@ export class BChat extends BaseComponent {
           rows="1"
           ${disabled ? 'disabled' : ''}
           aria-label="${placeholder}"></textarea>
-        <button class="send-btn" id="send-btn" ${disabled ? 'disabled' : ''}>${sendLabel}</button>
+        <button class="send-btn${dual ? ' dual' : ''}" id="send-btn" ${disabled ? 'disabled' : ''}>${dual
+          ? `<span class="lbl" data-lbl="send">${sendLabel}</span><span class="lbl off" data-lbl="stop">${stopLabel}</span>`
+          : sendLabel}</button>
       </div>
       <div class="chat-footer"><slot name="footer"></slot></div>
     `;
@@ -368,12 +384,17 @@ export class BChat extends BaseComponent {
       this.listen(input, 'input', () => {
         input.style.height = 'auto';
         input.style.height = Math.min(input.scrollHeight, 128) + 'px';
+        this._syncButton();
       });
     }
 
     if (sendBtn) {
-      this.listen(sendBtn, 'click', () => this._send());
+      this.listen(sendBtn, 'click', () => {
+        if (this._stopping()) this.emit('stop');
+        else this._send();
+      });
     }
+    this._syncButton();
 
     // Retry click handlers
     const retryBtns = this.$$('.message-status.error');
@@ -429,6 +450,11 @@ export class BChat extends BaseComponent {
     }
   }
 
+  /** A reply is running: with the input empty the button reads Stop and emits `stop`; typing turns it back to Send. */
+  setBusy(busy: boolean) {
+    this.toggleAttribute('busy', busy);
+  }
+
   setConfig(config: ChatConfig) {
     this._config = { ...this._config, ...config };
     this.update();
@@ -457,7 +483,23 @@ export class BChat extends BaseComponent {
 
     input.value = '';
     input.style.height = 'auto';
+    this._syncButton();
     this.emit('send', { text });
+  }
+
+  /** Whether the button stops now: busy, not disabled, and nothing to send. Enter never stops. */
+  private _stopping(): boolean {
+    if (!this.boolAttr('busy') || this.boolAttr('disabled')) return false;
+    return !this.$<HTMLTextAreaElement>('#input')?.value.trim();
+  }
+
+  private _syncButton() {
+    const btn = this.$<HTMLButtonElement>('#send-btn');
+    if (!btn?.classList.contains('dual')) return;
+    const stop = this._stopping();
+    btn.dataset.mode = stop ? 'stop' : 'send';
+    btn.querySelector('[data-lbl="send"]')?.classList.toggle('off', stop);
+    btn.querySelector('[data-lbl="stop"]')?.classList.toggle('off', !stop);
   }
 
   private _scrollToBottom() {
