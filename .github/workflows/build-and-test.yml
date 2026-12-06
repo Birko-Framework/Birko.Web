@@ -146,6 +146,8 @@ jobs:
           - ribbon-mixed-check
           - category-ribbon-check
           - contextual-ribbon-check
+          # TASK-1070: a key pressed while key tips change level acts on the new level; frames slowed in the page.
+          - keytip-gap-check
           - overlay-footer-check
           # TASK-1069: a dialog heading set by `heading` leaves no tooltip inside it.
           - overlay-heading-check

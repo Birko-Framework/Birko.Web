@@ -328,6 +328,14 @@ export class BRibbon extends BaseComponent {
   private _keytipLevel: 'tabs' | 'commands' | 'flyout' | 'menu' | null = null;
   private _keytipTargets = new Map<string, HTMLElement>();
   private _keytipScope: HTMLElement | null = null;
+  /**
+   * A level change waits a frame or two for the panel, flyout or menu to render (TASK-1070). Each change or exit bumps
+   * the generation, so a pending one that is no longer current does nothing; keys pressed while one is pending are
+   * queued and replayed on the new level, never matched against the old level's badges.
+   */
+  private _keytipGen = 0;
+  private _keytipPending = false;
+  private _keytipQueue: string[] = [];
   private _scrollSyncs: Array<() => void> = [];
   private _scrollObserver: ResizeObserver | null = null;
   private _panelSync: (() => void) | null = null;
@@ -2420,6 +2428,8 @@ export class BRibbon extends BaseComponent {
         return { el, label: choice?.label ?? el.textContent ?? '', keytip: choice?.keytip };
       });
     }
+    this._keytipGen++;
+    this._keytipPending = false;
     this._keytipTargets = new Map([...qat, ...this._assignKeytips(entries, used)]);
     this._keytipLevel = level;
     this._keytipScope = scope;
@@ -2439,6 +2449,9 @@ export class BRibbon extends BaseComponent {
   }
 
   private _exitKeytips() {
+    this._keytipGen++;
+    this._keytipPending = false;
+    this._keytipQueue = [];
     this._keytipLevel = null;
     this._keytipScope = null;
     this._keytipTargets.clear();
@@ -2452,15 +2465,39 @@ export class BRibbon extends BaseComponent {
     return !!tabs && tabs.getBoundingClientRect().width > 0;
   }
 
+  /**
+   * Runs `next` (which shows the next level or exits) after `frames` animation frames, unless the mode ended or moved
+   * on meanwhile, then replays the keys pressed in between on the level it showed.
+   */
+  private _keytipAfterFrames(frames: 1 | 2, next: () => void) {
+    const gen = ++this._keytipGen;
+    this._keytipPending = true;
+    const run = () => {
+      if (gen !== this._keytipGen) return;
+      this._keytipPending = false;
+      next();
+      const queued = this._keytipQueue.splice(0);
+      while (queued.length && this._keytipLevel && !this._keytipPending) this._keytipKeyName(queued.shift()!);
+      if (this._keytipPending) this._keytipQueue.unshift(...queued); // a replayed key started another change
+    };
+    requestAnimationFrame(frames === 2 ? () => requestAnimationFrame(run) : run);
+  }
+
   /** One key while key tips show. Returns true when the ribbon consumed it. */
   private _keytipKey(e: KeyboardEvent): boolean {
     if (!this._keytipLevel) return false;
     if (['Shift', 'Control', 'Alt', 'Meta', 'OS'].includes(e.key)) return true; // a lone modifier does not end the mode
-    if (e.key === 'Escape') {
+    if (this._keytipPending) { this._keytipQueue.push(e.key); return true; }
+    return this._keytipKeyName(e.key);
+  }
+
+  private _keytipKeyName(name: string): boolean {
+    if (!this._keytipLevel) return false;
+    if (name === 'Escape') {
       const level = this._keytipLevel;
       if (level === 'menu' || level === 'flyout') {
         this._keytipScope?.matches(':popover-open') && this._keytipScope.hidePopover();
-        requestAnimationFrame(() => this._showKeytips('commands'));
+        this._keytipAfterFrames(1, () => this._showKeytips('commands'));
       } else if (level === 'commands') {
         this._showKeytips('tabs');
       } else {
@@ -2468,7 +2505,7 @@ export class BRibbon extends BaseComponent {
       }
       return true;
     }
-    const key = e.key.length === 1 ? e.key.normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase() : '';
+    const key = name.length === 1 ? name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase() : '';
     const el = key ? this._keytipTargets.get(key) : undefined;
     if (!el) { this._exitKeytips(); return key !== ''; } // a letter with no tip is swallowed rather than typed
     this._actOnKeytip(el);
@@ -2483,25 +2520,25 @@ export class BRibbon extends BaseComponent {
       this._hoverTabId = null;
       this._showTabContent(tab.id);
       // The panel re-renders and may rescale: place the command tips once it has.
-      requestAnimationFrame(() => requestAnimationFrame(() => this._showKeytips('commands')));
+      this._keytipAfterFrames(2, () => this._showKeytips('commands'));
       return;
     }
     if (el.classList.contains('ribbon-chunk')) {
       el.click();
       const flyout = el.closest('.ribbon-group')?.querySelector<HTMLElement>('.ribbon-flyout');
-      requestAnimationFrame(() => (flyout?.matches(':popover-open') ? this._showKeytips('flyout', flyout) : this._exitKeytips()));
+      this._keytipAfterFrames(1, () => (flyout?.matches(':popover-open') ? this._showKeytips('flyout', flyout) : this._exitKeytips()));
       return;
     }
     if (el.hasAttribute('data-gallery-expand')) {
       this._openGalleryGrid(el, true);
       const grid = this.shadowRoot?.getElementById(el.getAttribute('aria-controls') ?? '') ?? null;
-      requestAnimationFrame(() => (grid?.matches(':popover-open') ? this._showKeytips('flyout', grid) : this._exitKeytips()));
+      this._keytipAfterFrames(1, () => (grid?.matches(':popover-open') ? this._showKeytips('flyout', grid) : this._exitKeytips()));
       return;
     }
     if (el.hasAttribute('data-menu-trigger')) {
       this._openMenu(el, true);
       const menu = this.shadowRoot?.getElementById(el.getAttribute('aria-controls') ?? '') ?? null;
-      requestAnimationFrame(() => (menu?.matches(':popover-open') ? this._showKeytips('menu', menu) : this._exitKeytips()));
+      this._keytipAfterFrames(1, () => (menu?.matches(':popover-open') ? this._showKeytips('menu', menu) : this._exitKeytips()));
       return;
     }
     if (el.hasAttribute('data-field-control')) {
