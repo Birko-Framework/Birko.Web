@@ -591,6 +591,18 @@ export class BRibbon extends BaseComponent {
       }
       .ribbon-group.size-large .ribbon-item-icon { font-size: var(--b-ribbon-icon-large); }
 
+      /* One height for every large command (TASK-1077, Symbio's report, the user's choice). A large split button (its
+         icon-only main part over its arrow part) and a command with a menu (its caret on a line of its own) stood taller
+         than a plain one (Symbio: 69 against 59), and a pinned panel, which is content-sized, changed height between
+         tabs: the page moved. The ribbon measures the tallest large command shape once, with a real icon of its own
+         (_measureLargeCommand), and every large command takes that as its minimum. Measured, not computed from tokens:
+         the icon's and the caret's line boxes come from the font, which no token describes. */
+      .ribbon-group.size-large .ribbon-group-items > .ribbon-item,
+      .ribbon-group.size-large .ribbon-group-items > .ribbon-split,
+      .ribbon-group.mixed .ribbon-group-items > .item-large {
+        box-sizing: border-box; min-height: var(--_ribbon-large-command, 0px);
+      }
+
       /* Medium (the default look): 16px icon, label to its right, three per column. */
       /* Three EQUAL rows of the shared command area, not "auto" ones sized by their content: auto rows drifted
          with each command's icon, so "Delete" sat lower than "Cut" in the next group. A group with fewer than
@@ -3191,6 +3203,7 @@ export class BRibbon extends BaseComponent {
     const probe = document.createElement('div');
     probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;';
     track.appendChild(probe);
+    this._measureLargeCommand(probe);
 
     let tallest = 0; // the tallest group at any step it can reach (TASK-123)
     const metrics: RibbonGroupMetrics[] = tab.groups.map(group => {
@@ -3251,6 +3264,36 @@ export class BRibbon extends BaseComponent {
     this._compactChunks = compact;
     this._measuring = true;
     try { this._showTabContent(tab.id); } finally { this._measuring = false; }
+  }
+
+  /**
+   * TASK-1077: the height every large command takes as its minimum, so a pinned panel is as tall with or without a split
+   * button or a menu. Renders one large group with a plain command, a split button and a command with a menu, through
+   * the same renderer as the real groups and with the first real icon the ribbon has (an emoji and an SVG have different
+   * line boxes), and sets the tallest as `--_ribbon-large-command` on the host. The probe sets the variable to 0px for
+   * itself, so the shapes are measured at their natural height and the minimum can also shrink (a theme with smaller
+   * tokens).
+   */
+  private _measureLargeCommand(probe: HTMLElement) {
+    const icon = [...this._tabs.flatMap(t => t.groups.flatMap(g => g.items)), ...this._contextActions].find(i => i.icon)?.icon;
+    const item = (id: string, extra: Partial<RibbonItem>): RibbonItem => ({ id, label: 'Mg', icon, ...extra });
+    const group: RibbonGroup = {
+      id: '__measure-large', label: 'Mg',
+      items: [
+        item('__m-plain', {}),
+        item('__m-split', { split: true, menu: [{ id: '__m-split-1', label: 'Mg' }] }),
+        item('__m-menu', { menu: [{ id: '__m-menu-1', label: 'Mg' }] }),
+      ],
+    };
+    probe.style.setProperty('--_ribbon-large-command', '0px');
+    probe.innerHTML = this._renderGroup('__measure', group, 'large', false);
+    const shapes = [...probe.querySelectorAll<HTMLElement>('.ribbon-group-items > *')].filter(el => !el.matches('[popover]'));
+    const tallest = Math.max(0, ...shapes.map(el => el.getBoundingClientRect().height));
+    probe.innerHTML = '';
+    probe.style.removeProperty('--_ribbon-large-command');
+    if (tallest <= 0) return;
+    const value = `${Math.ceil(tallest * 100) / 100}px`;
+    if (this.style.getPropertyValue('--_ribbon-large-command') !== value) this.style.setProperty('--_ribbon-large-command', value);
   }
 
   /**
