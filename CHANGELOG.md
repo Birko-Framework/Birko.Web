@@ -4,6 +4,14 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.22 — 2026-12-08
+
+- **b-ribbon: every large command is one height, so a pinned panel no longer moves between tabs** — Birko TASK-1077,
+  Symbio's report. A large split button (icon over its arrow) and a large command with a menu stood taller than a plain
+  one, and the content-sized panel followed: crossing tabs, or hovering one, moved the page (Symbio: 97 against 87 px).
+  The ribbon measures its tallest large command shape once and every large command takes it as its minimum. The panel
+  stays content-sized and hover preview on a pinned ribbon stays. A mixed group's three medium rows can still be taller.
+
 ## v0.5.21 — 2026-12-06
 
 - **b-chat: a busy mode whose button offers Stop** — Birko TASK-1071, for DraCode's TASK-250. While a reply runs
