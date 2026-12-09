@@ -1341,6 +1341,18 @@ export class BRibbon extends BaseComponent {
    * 2026-10-23): collapsing a pinned ribbon unpins it, so there is no "pinned, but only the tabs" ribbon, which read as
    * broken. The panel of an unpinned ribbon opened over the page (expand) is still collapsed in this sense.
    */
+  /**
+   * TASK-1079: whether entering a tab with the pointer does `reaction`. The `hover` attribute is a
+   * space-separated list: `preview` shows the hovered tab's panel (pinned, or already open), `expand` opens a collapsed
+   * unpinned ribbon. Absent means both, as before; `none` (or any list without them) means neither, so tabs change and
+   * the ribbon opens only on click. Leaving the tabs and panel still closes a ribbon that is not pinned, as before.
+   */
+  private _hoverDoes(reaction: 'preview' | 'expand'): boolean {
+    const raw = this.getAttribute('hover');
+    if (raw === null) return true;
+    return raw.toLowerCase().split(/\s+/).includes(reaction);
+  }
+
   collapse() {
     if (this.boolAttr('pinned')) { this.removeAttribute('pinned'); this.emit('pin', { pinned: false }); }
     this.removeAttribute('expanded'); this.emit('expand', { expanded: false });
@@ -2887,11 +2899,17 @@ export class BRibbon extends BaseComponent {
         // Panelless tab: nothing to preview or expand — the tab IS the link.
         if (this._isPanelless(this._tabs.find(t => t.id === tabId))) return;
         if (this._fieldFocused()) return; // a preview would replace the box being typed in
-        this._hoverTabId = tabId;
-        // Show hovered tab's panel content
-        this._showTabContent(tabId);
+        // TASK-1079: the `hover` attribute says what entering a tab does (both by default).
+        const preview = this._hoverDoes('preview');
+        const expand = this._hoverDoes('expand');
+        const collapsed = !this.boolAttr('pinned') && !this.boolAttr('expanded');
+        // Show the hovered tab's panel: when the panel is open, or about to open on this hover.
+        if (preview && (!collapsed || expand)) {
+          this._hoverTabId = tabId;
+          this._showTabContent(tabId);
+        }
         // Expand if unpinned and collapsed
-        if (!this.boolAttr('pinned') && !this.boolAttr('expanded')) {
+        if (expand && collapsed) {
           this._expandTimer = setTimeout(() => this.expand(), 100);
         }
       });

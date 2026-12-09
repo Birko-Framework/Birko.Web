@@ -4,6 +4,14 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.23 — 2026-12-09
+
+- **b-ribbon: a `hover` attribute says what hovering a tab does** — Birko TASK-1079. A space-separated list: `preview`
+  shows the hovered tab's panel (on a pinned ribbon, or one already open), `expand` opens a collapsed ribbon that is not
+  pinned. Absent means both, as before, so nothing changes for a ribbon that does not set it. `hover="none"` makes the
+  ribbon react to clicks only; `hover="expand"` opens on hover but keeps showing the active tab; `hover="preview"`
+  previews while open but never opens on hover.
+
 ## v0.5.22 — 2026-12-08
 
 - **b-ribbon: every large command is one height, so a pinned panel no longer moves between tabs** — Birko TASK-1077,
