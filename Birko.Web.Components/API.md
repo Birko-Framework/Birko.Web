@@ -822,16 +822,16 @@ Two caveats specific to it:
 | Flag | Adopted | Why |
 |---|---|---|
 | `badInput` | **always** | "This text is not a number at all." No schema rule can express it, because the value never reaches the form — a native `number` input hands out `''` for junk, which reads as merely empty |
-| `rangeUnderflow` / `rangeOverflow` / `stepMismatch` | **only** on `type: 'decimal'` / `'percent'` | There they are `b-input`'s own, set from the `min`/`max`/`step` the schema asked for. On `type: 'number'` they are the browser's, and carry its implicit `step=1` |
+| `rangeUnderflow` / `rangeOverflow` / `stepMismatch` | on `type: 'decimal'` / `'percent'`, and on `type: 'number'` since v0.5.24 (TASK-134) | Only what the schema declared. On decimal and percent they are `b-input`'s own. On number the form forwards `min` / `max` / `step` and gives a field with no `step` `step="any"`, so the browser's implicit `step=1` (which made `12.5` invalid) never applies; reported as `common.min` / `common.max` (the rules' wording) and `common.stepMismatch` |
 | `typeMismatch` | **only** on `type: 'email'` (v0.5.24, TASK-134) | The browser's address grammar decides, reported with the email rule's message (the field's own rule message if it has one). After the rules, so one field shows one message. `a@b` passes the grammar; `ľubo@firma.sk` and `a@b..c` fail it although the rule's regex accepts them. `tel` / `url` render as text and never raise it |
-| everything else | no | `valueMissing` is `required`'s; `customError` is this form's own `error` from the previous run; `patternMismatch` / `tooLong` / `tooShort` cannot fire, because `pattern` / `minlength` / `maxlength` are not forwarded (a browser pattern matches the whole value, and length rules already cover every field that has one); range and step on `type: 'number'` stay ignored |
+| everything else | no | `valueMissing` is `required`'s; `customError` is this form's own `error` from the previous run; `patternMismatch` / `tooLong` / `tooShort` cannot fire, because `pattern` / `minlength` / `maxlength` are not forwarded (a browser pattern matches the whole value, and length rules already cover every field that has one) |
 
 The exclusions are the point. **`12.5` in a plain `type: 'number'` field is already natively invalid** —
 `step` defaults to 1, so the browser reports `stepMismatch` ("the two nearest valid values are 12 and 13") —
 and `b-form` has always ignored it. A blanket `checkValidity()` gate would newly reject fractional input in
 every `number` field that has ever worked: a silent breaking change dressed as a bug fix. Since v0.5.24 a
-`number` field's `min` / `max` / `step` reach its input (the arrows and keys step by them), and `validate()` still
-reads neither flag off it. Each excluded flag is pinned by a Playground check (FEATURE-001 D8).
+`number` field with no `step` gets `step="any"`, which removes that implicit constraint, and the ones the schema
+declares are enforced. Each excluded flag is pinned by a Playground check (FEATURE-001 D8).
 
 A field disabled by `readonly` / `disabled` / `field.disabled` is skipped, matching native constraint
 validation. Localise the messages by overriding `rangeUnderflowMessage()` / `rangeOverflowMessage()` /

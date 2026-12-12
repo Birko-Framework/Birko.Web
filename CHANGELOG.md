@@ -17,9 +17,12 @@ interchangeable for consumers.
   user's decision). The browser's address grammar decides, with the email rule's message: `foo@` used to pass a
   `type: 'email'` field with no email rule. Consumers: Symbio's 6 such fields (register, setup, HR, invoicing
   provider, platform and tenant sender email) now check the address. The other validity flags stay excluded.
-- **b-form: a `number` field's `min`, `max` and `step` reach its input** — Birko TASK-134. They were dropped, so a
-  `step: 0.1` field stepped by 1 (Symbio's IoT positions, sitemap priority). `validate()` still ignores range and
-  step on a number field, so no form starts rejecting input.
+- **b-form: a `number` field enforces the `min`, `max` and `step` its schema declares** — Birko TASK-134, the user's
+  decision. They were dropped, so a `step: 0.1` field stepped by 1, and nothing checked them. Now they reach the input
+  and `validate()` rejects a value outside them (`common.min` / `common.max`, `common.stepMismatch`). A number field
+  with no `step` gets `step="any"`: any fraction is valid, as it always was for `validate()`. Consumers: Symbio's 11
+  IoT fields with `step: 0.1` and `sitemapPriority` now refuse a value off their step (`0.25` in a 0.1 field);
+  gameshow's 6 fields with `min` refuse values below it.
 
 ## v0.5.23 — 2026-12-09
 

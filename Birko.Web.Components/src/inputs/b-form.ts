@@ -878,14 +878,15 @@ export class BForm extends BaseComponent {
       case 'password': case 'email':
         parts.push(`type="${field.type}"`);
         break;
-      // TASK-134: min/max/step reach a number input, so its arrows and keys step by what the schema declares (Symbio's
-      // IoT positions declared step 0.1 and stepped by 1). validate() still reads no range or step flag off a number
-      // field, so no form starts rejecting input: that would be the implicit step=1 trap (_controlVerdict).
+      // TASK-134 (the user's decision): min/max/step reach a number input and validate() enforces them
+      // (_controlVerdict). With no declared step the input gets step="any": the browser's implicit step=1 made 12.5
+      // invalid, and that implicit constraint is not the schema's. Symbio's IoT positions declared step 0.1 and
+      // stepped by 1.
       case 'number':
         parts.push('type="number"');
         if (field.min !== undefined) parts.push(`min="${escapeAttr(String(field.min))}"`);
         if (field.max !== undefined) parts.push(`max="${escapeAttr(String(field.max))}"`);
-        if (field.step !== undefined) parts.push(`step="${escapeAttr(String(field.step))}"`);
+        parts.push(`step="${field.step !== undefined ? escapeAttr(String(field.step)) : 'any'}"`);
         break;
       // `percent` is a decimal by definition — 12,5 % is an ordinary thing to type — so it renders
       // through the same mode rather than `type="number"`, which cannot accept a comma at all. The `%`
@@ -1297,6 +1298,11 @@ export class BForm extends BaseComponent {
    *   `type="number"`'s implicit-`step=1` legacy: a flag is set only because the schema asked for that
    *   constraint. Leaving them out would keep the two spellings of one constraint disagreeing — a `max`
    *   RULE reported through `validate()` while a `max` ATTRIBUTE only ever reached native submission.
+   * - **`rangeUnderflow` / `rangeOverflow` / `stepMismatch` on a `type: 'number'` field (TASK-134, the user's
+   *   decision).** Only what the schema declared: the form forwards `min` / `max` / `step` and gives a field with no
+   *   `step` `step="any"`, so the browser's implicit step=1 (which made 12.5 invalid in ~110 Symbio fields) never
+   *   reaches a verdict. Reported with the form's own wording, `common.min` / `common.max` as the rules use and
+   *   `common.stepMismatch`, not the browser's message in the browser's language.
    * - **`typeMismatch` — only for a `type: 'email'` field (TASK-134, FEATURE-001 D8, the user's decision).** The
    *   browser's address grammar decides, with the email rule's message (its own if the field has one), so one field
    *   reports one wording. Measured before adopting: 6 Symbio fields reach it, none had an email rule, and the rule's
@@ -1310,8 +1316,7 @@ export class BForm extends BaseComponent {
    *   previous run — so adopting it would make a corrected field stay broken forever. `patternMismatch` and
    *   `tooLong` / `tooShort` cannot fire: `pattern`, `minlength` and `maxlength` are never forwarded, and the D8
    *   sweep kept it so (a browser pattern matches the whole value, and Symbio's image-URL pattern is a prefix; the
-   *   176 length fields all have rules). Range and step on a `type: 'number'` field stay ignored: ~110 Symbio
-   *   number fields hold fractions under the implicit step=1, now that min/max/step are forwarded too.
+   *   176 length fields all have rules).
    *
    * `willValidate` is honoured rather than second-guessed: a disabled field is barred from constraint
    * validation natively, and `b-form` disables fields for `readonly` / `disabled` / `field.disabled`.
@@ -1326,9 +1331,16 @@ export class BForm extends BaseComponent {
 
     const ownsNumericRange = COMMA_TYPED_TYPES.has(field.type);
     const badEmail = field.type === 'email' && v.typeMismatch;
-    const flagged = v.badInput || badEmail
+    const badNumber = field.type === 'number' && (v.rangeUnderflow || v.rangeOverflow || v.stepMismatch);
+    const flagged = v.badInput || badEmail || badNumber
       || (ownsNumericRange && (v.rangeUnderflow || v.rangeOverflow || v.stepMismatch));
     if (!flagged) return null;
+    if (badNumber && !v.badInput) {
+      const label = formText(field.label);
+      if (v.rangeUnderflow) return { message: fmt('common.min', { label, value: field.min as number }, '{label} must be at least {value}'), badInput: false };
+      if (v.rangeOverflow) return { message: fmt('common.max', { label, value: field.max as number }, '{label} must be at most {value}'), badInput: false };
+      return { message: fmt('common.stepMismatch', { step: field.step as number }, 'Value must be a multiple of {step}.'), badInput: false };
+    }
     if (badEmail && !v.badInput) {
       const ruleMessage = optText(field.rules?.find(r => r.type === 'email')?.message);
       return { message: ruleMessage ?? fmt('common.invalidEmail', { label: formText(field.label) }, 'Invalid email address'), badInput: false };
