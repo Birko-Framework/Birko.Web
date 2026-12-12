@@ -5,7 +5,7 @@ import '../inputs/b-select.js';
 export const DEFAULT_PAGE_SIZES = [10, 20, 50, 100];
 
 export class BPagination extends BaseComponent {
-  static get observedAttributes() { return ['page', 'total-pages', 'total-count', 'page-size', 'page-sizes', 'label-items', 'label-page', 'label-of', 'label-per-page', 'label-prev', 'label-next', 'label-page-size']; }
+  static get observedAttributes() { return ['page', 'total-pages', 'total-count', 'page-size', 'page-sizes', 'label-items', 'label-page', 'label-of', 'label-per-page', 'label-prev', 'label-next', 'label-page-size', 'size']; }
 
   static get styles() {
     return `
@@ -21,6 +21,14 @@ export class BPagination extends BaseComponent {
       .info { color: var(--b-text-muted); white-space: nowrap; }
       .ellipsis { padding: 0 var(--b-space-xs, 0.25rem); color: var(--b-text-muted); align-self: flex-end; }
       .page-size-wrapper { display: inline-flex; align-items: center; gap: var(--b-space-xs, 0.25rem); }
+      /* TASK-003: size (inline chip). The text and spacing are this component's; the page buttons and the page-size
+         picker are b-button and b-select, which carry their own sizes (see render). sm narrows the page buttons through
+         b-button's horizontal padding token only, so an app's vertical tap-target token still reaches them. */
+      :host([size="sm"]) .pagination { gap: var(--b-space-xs, 0.25rem); padding: var(--b-space-xs, 0.25rem) 0; font-size: var(--b-text-xs, 0.6875rem); }
+      :host([size="sm"]) .pages { gap: var(--b-space-2xs, 0.125rem); }
+      :host([size="sm"]) .pages b-button { --b-button-padding-x: calc(var(--b-space-xs, 0.25rem) + var(--b-space-2xs, 0.125rem)); }
+      :host([size="lg"]) .pagination { gap: var(--b-space-md, 0.75rem); padding: var(--b-space-md, 0.75rem) 0; font-size: var(--b-text-base, 0.875rem); }
+      :host([size="lg"]) .pages { gap: var(--b-space-sm, 0.5rem); }
     `;
   }
 
@@ -33,6 +41,11 @@ export class BPagination extends BaseComponent {
     const pages = this._getPageNumbers(page, totalPages);
 
     const showSizePicker = pageSize > 0 && pageSizes.length > 0;
+    // TASK-003: the page buttons are b-button size="sm" by default and b-button's default size at lg; the picker is
+    // b-select's sm at sm. Those are the children's own size attributes, so `size` is observed and re-renders.
+    const size = this.attr('size');
+    const btnSize = size === 'lg' ? '' : ' size="sm"';
+    const selectSize = size === 'sm' ? ' size="sm"' : '';
 
     // Translatable labels — attribute override > global i18n > English fallback
     // With the count, so a bundle may give `bwc.pagination.items` plural forms ({ one, few, many, other }).
@@ -49,16 +62,16 @@ export class BPagination extends BaseComponent {
       <nav class="pagination" role="navigation" aria-label="${this.label('label-pagination', 'bwc.pagination.title', 'Pagination')}">
         <div class="pagination-left">
           <span class="info">${totalCount ? `${totalCount} ${lItems}` : `${lPage} ${page} ${lOf} ${totalPages}`}</span>
-          ${showSizePicker ? `<b-select class="page-size-select" aria-label="${lPageSize}"></b-select>` : ''}
+          ${showSizePicker ? `<b-select class="page-size-select"${selectSize} aria-label="${lPageSize}"></b-select>` : ''}
         </div>
         <div class="pages">
-          <b-button variant="ghost" size="sm" class="page-btn-prev" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="${lPrev}">&lsaquo;</b-button>
+          <b-button variant="ghost"${btnSize} class="page-btn-prev" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="${lPrev}">&lsaquo;</b-button>
           ${pages.map(p =>
             p === '...'
               ? '<span class="ellipsis" aria-hidden="true">...</span>'
-              : `<b-button variant="${p === page ? 'primary' : 'ghost'}" size="sm" class="page-btn" data-page="${p}" ${p === page ? 'aria-current="page"' : ''} aria-label="${lPage} ${p}">${p}</b-button>`
+              : `<b-button variant="${p === page ? 'primary' : 'ghost'}"${btnSize} class="page-btn" data-page="${p}" ${p === page ? 'aria-current="page"' : ''} aria-label="${lPage} ${p}">${p}</b-button>`
           ).join('')}
-          <b-button variant="ghost" size="sm" class="page-btn-next" data-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''} aria-label="${lNext}">&rsaquo;</b-button>
+          <b-button variant="ghost"${btnSize} class="page-btn-next" data-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''} aria-label="${lNext}">&rsaquo;</b-button>
         </div>
       </nav>
     `;

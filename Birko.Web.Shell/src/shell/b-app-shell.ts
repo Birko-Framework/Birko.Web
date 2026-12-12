@@ -281,6 +281,19 @@ export abstract class BAppShell extends BSidebarAppShell {
 
   // ── OVERRIDES ──────────────────────────────────────────────────────────────
 
+  /**
+   * TASK-003: `menu-size` is the `size` of the shell's own menus (the status bar's tenant switcher). A change reaches
+   * the menu directly; it never re-renders the shell.
+   */
+  static get observedAttributes(): string[] { return [...super.observedAttributes, 'menu-size']; }
+
+  override attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
+    if (name !== 'menu-size') { super.attributeChangedCallback(name, oldValue, newValue); return; }
+    const menu = this.$<HTMLElement>('#tenant-switcher');
+    if (!menu) return;
+    if (newValue === null) menu.removeAttribute('size'); else menu.setAttribute('size', newValue);
+  }
+
   /** Online/offline changes refresh the connection dot in the status bar. */
   protected onOnlineChanged(): void {
     this.refreshStatusBar();
@@ -331,7 +344,7 @@ export abstract class BAppShell extends BSidebarAppShell {
       ${this.showStatusBar ? `
         <footer class="app-status-bar"${this.accentAttr(this.footerAccent)}>
           <div class="tenant-switcher-wrap" id="tenant-wrap" hidden>
-            <b-dropdown-menu id="tenant-switcher" align="left" position="top">
+            <b-dropdown-menu id="tenant-switcher" align="left" position="top"${this.hasAttribute('menu-size') ? ` size="${escapeHtml(this.getAttribute('menu-size')!)}"` : ''}>
               <button class="tenant-trigger" slot="trigger">
                 <span class="tenant-icon">&#127970;</span>
                 <span id="tenant-current-name"></span>

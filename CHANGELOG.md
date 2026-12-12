@@ -4,6 +4,16 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.24 — 2026-12-12
+
+- **`size` on b-pagination and b-dropdown-menu, and `menu-size` / `pagination-size` to pass it on** — Birko TASK-003.
+  b-pagination takes `size="sm"` (smaller text, tighter gaps, narrower page buttons, b-select's sm picker) and
+  `size="lg"` (larger text and spacing, b-button's default-size page buttons). b-dropdown-menu takes `size="sm"`: its
+  items' text and padding shrink together; the trigger is the app's. Components with menus pass a size on:
+  b-data-table's `menu-size` (bulk More and row-action menus) and `pagination-size`, b-app-shell's `menu-size` (tenant
+  switcher), and b-ribbon's `menu-size` (its own menus, QAT included). Without the attributes nothing changes.
+  b-breadcrumb gets no `size` until a consumer needs one.
+
 ## v0.5.23 — 2026-12-09
 
 - **b-ribbon: a `hover` attribute says what hovering a tab does** — Birko TASK-1079. A space-separated list: `preview`

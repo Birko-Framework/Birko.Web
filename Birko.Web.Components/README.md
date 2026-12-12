@@ -1028,6 +1028,9 @@ if (confirmed) deleteItem();
 </b-dropdown-menu>
 ```
 
+`size="sm"` shrinks the menu's text and padding together (text scale); the trigger is yours and keeps its own size.
+b-data-table, b-app-shell and b-ribbon pass a size to their menus through `menu-size`.
+
 ```typescript
 (el as BDropdownMenu).setItems([
   { id: 'edit', label: 'Edit', icon: '✏' },
@@ -1253,6 +1256,9 @@ selection column's "select all" checkbox; the per-row boxes go through `render`.
 
 Auto-fetching table with toolbar, search, filters, pagination, bulk actions, and optional inline cell editing.
 
+Attributes: `menu-size` (`sm`) is the `size` of its menus (the bulk bar's More and a row's actions);
+`pagination-size` (`sm` \| `lg`) the `size` of its b-pagination. A later change reaches them without re-rendering.
+
 ```typescript
 (el as BDataTable).setConfig({
   endpoint: 'api/devices',
@@ -1410,6 +1416,9 @@ Inputs fire `cell-change` on every keystroke (`input` event) and select/checkbox
 ```html
 <b-pagination page="3" total-pages="10" total-count="195"></b-pagination>
 ```
+
+`size="sm"` / `size="lg"` (inline chip): sm has smaller text, tighter gaps, narrower page buttons and b-select's sm
+picker; lg has larger text and spacing and b-button's default-size page buttons. Without `size` it is unchanged.
 
 Emits: `page-change` → `{ page }`
 
@@ -2038,6 +2047,8 @@ Attributes: `collapsed`, `active` (item id)
 ]);
 ```
 
+No `size`: no consumer has asked for one (TASK-003). Add it with the use case that needs it.
+
 ### b-ribbon
 
 Office-style ribbon header with module tabs, grouped items, and context actions.
@@ -2063,7 +2074,7 @@ Office-style ribbon header with module tabs, grouped items, and context actions.
 
 Attributes: `active` (tab id)
 Slots: `before-tabs`, `after-tabs`
-Attributes: `collapse-shortcut` (default `Ctrl+F1`; `none` turns it off; e.g. `Ctrl+Shift+F1`), `tooltip-theme`, `qat-key`, `qat-position` (`tabs` default \| `above` \| `below`), `keytip-shortcut` (default `Alt+Meta`, on a Mac `Ctrl+Alt`; `none` turns it off), `contextual-style` (`band` default \| `pill` \| `edge`), `gallery-style` (`framed` default \| `open` \| `dropdown`), `field-caption` (`none` default \| `beside` \| `above`), `hover` (what entering a tab does: `preview` shows its panel, `expand` opens a collapsed ribbon that is not pinned; absent = `preview expand`, `none` = click only)
+Attributes: `collapse-shortcut` (default `Ctrl+F1`; `none` turns it off; e.g. `Ctrl+Shift+F1`), `tooltip-theme`, `qat-key`, `qat-position` (`tabs` default \| `above` \| `below`), `keytip-shortcut` (default `Alt+Meta`, on a Mac `Ctrl+Alt`; `none` turns it off), `contextual-style` (`band` default \| `pill` \| `edge`), `gallery-style` (`framed` default \| `open` \| `dropdown`), `field-caption` (`none` default \| `beside` \| `above`), `menu-size` (`sm`: its menus, a command's, a split button's and the QAT's, at b-dropdown-menu's sm scale), `hover` (what entering a tab does: `preview` shows its panel, `expand` opens a collapsed ribbon that is not pinned; absent = `preview expand`, `none` = click only)
 Methods: `setTabs()`, `setContextActions()`, `pin()`, `unpin()`, `toggleRibbon()`, `setPressed(itemId, pressed, tabId?)`, `isPressed(itemId, tabId?)`, `setQuickAccess(items)`, `getQuickAccess()`, `setContextualSets(sets)`, `showContextual(id, { select? })`, `hideContextual(id)`, `isContextualShown(id)`, `setGallerySelection(itemId, choiceId)`, `getGallerySelection(itemId)`, `setFieldValue(itemId, value)`, `getFieldValue(itemId)`
 Emits: `tab-change` → `{ tab }`, `item-click` → `{ tabId?, groupId?, itemId, parentId?, pressed?, source? }`, `pin` → `{ pinned }`, `quick-access-change` → `{ refs }`, `group-launcher` → `{ tabId, groupId }`, `item-change` → `{ tabId, groupId, itemId, value }`
 

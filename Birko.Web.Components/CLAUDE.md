@@ -170,10 +170,15 @@ When a component exposes a `size` attribute, it falls into one of five distinct 
 | Category | What `sm` / `md` / `lg` control | Tokens | Components |
 |---|---|---|---|
 | **Vertical footprint** | `min-height` of the chrome | `--b-control-min-height-sm/-md/-lg` | form inputs (via `formControlSheet` + `comboControlSheet`), `b-tag-input` |
-| **Text scale** | inner `font-size` only | `--b-text-xs / -sm / -base` | `b-pre`, `b-code-block`, `b-object-tree`, `b-json-viewer`, `b-json-diff`, `b-xml-viewer`, `b-definition-list` |
+| **Text scale** | inner `font-size` only | `--b-text-xs / -sm / -base` | `b-dropdown-menu` (sm: its items' padding too), `b-pre`, `b-code-block`, `b-object-tree`, `b-json-viewer`, `b-json-diff`, `b-xml-viewer`, `b-definition-list` |
 | **Width** | `max-width` / `width` of the panel | `--b-{modal,drawer}-width-{sm,md,lg,xl,xxl}` | `b-modal`, `b-drawer` (extend to `xl`/`xxl`; `b-modal` adds `full` — viewport minus `--b-modal-full-inset` in both axes) |
 | **Shape weight** | diameter / track thickness | component-specific | `b-spinner` (diameter), `b-progress` (linear: track height; circular: ring diameter) |
-| **Inline chip / button** | `padding` + `font-size` | `--b-space-*` + `--b-text-*` | `b-button`, `b-badge`, `b-tag` |
+| **Inline chip / button** | `padding` + `font-size` | `--b-space-*` + `--b-text-*` | `b-button`, `b-badge`, `b-tag`, `b-pagination` |
+
+A component built from sized children passes a size on rather than restyling them: b-pagination sets its page buttons'
+and picker's own `size`; b-data-table's `menu-size` / `pagination-size`, b-app-shell's `menu-size` and b-ribbon's
+`menu-size` (its own popups, a host CSS switch) do the same for their menus and pagination. Where passing it on would
+otherwise re-render a large component (the table, the shell), its `attributeChangedCallback` sets the child directly.
 
 **Always style via `:host([size="sm"])` / `:host([size="lg"])` selectors** — never via class interpolation (`class="${size}"`). The host-attribute pattern keeps `size` as a pure CSS switch (no `observedAttributes` entry needed, no re-render on change) and stays consistent across the library.
 
@@ -473,7 +478,7 @@ each file alone), on a component with no `exports` entry, and on one missing fro
 | `<b-drawer>` | BDrawer | `open()`, `close()` | `heading` (`title` deprecated), `size` (sm\|md\|lg\|xl\|xxl — no `full`), `modal` |
 | `<b-tabs>` | BTabs | `setTabs([{id,label}])`, `order` (get/set) | `active`, `reorderable` (drag + Ctrl+Shift+Arrow, emits `tab-reorder`) |
 | `<b-confirm-dialog>` | BConfirmDialog | `show(): Promise<boolean>` | `heading` (`title` deprecated), `message`, `variant` |
-| `<b-dropdown-menu>` | BDropdownMenu | `setItems([{id,label,icon?,variant?,divider?}])` | `align` |
+| `<b-dropdown-menu>` | BDropdownMenu | `setItems([{id,label,icon?,variant?,divider?}])` | `align`, `size` (sm) |
 | `<b-tooltip>` | BTooltip | `showFor(anchor, {heading,text,shortcut})`, `hide()` (anchored, top-layer popover) | `text`, `heading`, `shortcut`, `theme` (light), `position` (top\|bottom\|left\|right) |
 | `<b-split-panel>` | BSplitPanel | `sizes` (get/set, CSS lengths only) | `master-width`, `detail-width`, `collapse-at`, `gap`, `static-detail` (opt out of the sticky detail column), `resizable` (separator, pointer + keyboard, emits `split-resize`), `persist-key` |
 | `<b-chat>` | BChat | `setMessages([])`, `addMessage()`, `setConfig()`, `setBusy()` | `placeholder`, `disabled`, `busy` |
@@ -484,8 +489,8 @@ each file alone), on a component with no `exports` entry, and on one missing fro
 |-----|-------|-------------|----------------|
 | `<b-table>` | BTable | `setColumns()`, `setData()`, `setIdField()` | `loading`, `striped`, `hoverable`, `label-no-data` |
 | `<b-editable-table>` | BEditableTable | `setConfig()`, `setData()`, `getData()`, `validate()` | — |
-| `<b-data-table>` | BDataTable | `setConfig(DataTableConfig)`, `load()`, `reload()`, `getSelected()`, `clearSelection()`, `isAllMatching()` | bulk bar floats above the footer (TASK-788): `bulkActions` with `variant` primary\|danger, fit-or-More, `b-confirm-dialog` confirms, `selectAllMatching`; events `bulk-action` (`BulkActionDetail`), `selection-change` |
-| `<b-pagination>` | BPagination | — | `page`, `total-pages`, `total-count` |
+| `<b-data-table>` | BDataTable | `setConfig(DataTableConfig)`, `load()`, `reload()`, `getSelected()`, `clearSelection()`, `isAllMatching()` | bulk bar floats above the footer (TASK-788): `bulkActions` with `variant` primary\|danger, fit-or-More, `b-confirm-dialog` confirms, `selectAllMatching`; events `bulk-action` (`BulkActionDetail`), `selection-change`; `menu-size` / `pagination-size` pass a `size` to its menus / pagination |
+| `<b-pagination>` | BPagination | — | `page`, `total-pages`, `total-count`, `size` (sm\|lg) |
 | `<b-badge>` | BBadge | — | `variant` (success\|warning\|danger\|info\|secondary) |
 | `<b-stat>` | BStat | — | `label`, `value`, `delta`, `trend` (up\|down\|flat), `sentiment` (auto\|positive\|negative\|neutral), `size` |
 | `<b-tag>` | BTag | — | `color`, `removable`, `size` |
@@ -531,8 +536,8 @@ All render in the browser **top layer** (`<dialog>.showModal()`), so z-index nev
 | Tag | Class | Key methods |
 |-----|-------|-------------|
 | `<b-sidebar>` | BSidebar | `setItems(SidebarItem[])` |
-| `<b-breadcrumb>` | BBreadcrumb | `setItems([{label, href?}])` |
-| `<b-ribbon>` | BRibbon | `setTabs(RibbonTab[])`, `setContextActions([])`, `pin()`, `unpin()`; `RibbonItem.menu` (+ `split`) for menu and split buttons, choices emit `item-click` with `parentId`; `RibbonItem.description` / `shortcut` and `tooltip-theme` for the shared b-tooltip; `RibbonItem.toggle` / `toggleGroup` / `pressed` with `setPressed()` / `isPressed()` for toggles and one-of sets; `toggleRibbon()` (double-click a tab, app-wide `collapse-shortcut`, default Ctrl+F1); `setQuickAccess()` / `getQuickAccess()` with `qat-key` / `qat-position` for the Quick Access Toolbar; key tips on `keytip-shortcut` (default Alt+Meta / Ctrl+Alt) with `keytip` overrides; `RibbonGroup.launcher` / `launcherLabel` emit `group-launcher`; `setContextualSets()` / `showContextual()` / `hideContextual()` with `RibbonTab.contextualSet` and `contextual-style` (band\|pill\|edge); `RibbonItem.gallery` with `setGallerySelection()` and `gallery-style` (framed\|open\|dropdown); `RibbonItem.field` with `setFieldValue()`, `item-change` and `field-caption` (none\|beside\|above); `hover` attribute (space-separated `preview` / `expand`; absent = both, `none` = click only) says what entering a tab does; `tabs-only` attribute forces pure tab-strip mode (no panel, no expand/pin). Per-tab: `RibbonTab.noPanel` — explicit, or auto when a tab's groups hold exactly one plain nav link (its panel would only duplicate the tab click); when every tab is panelless the whole ribbon renders tabs-only |
+| `<b-breadcrumb>` | BBreadcrumb | `setItems([{label, href?}])` (no `size` until a consumer needs one, TASK-003) |
+| `<b-ribbon>` | BRibbon | `setTabs(RibbonTab[])`, `setContextActions([])`, `pin()`, `unpin()`; `RibbonItem.menu` (+ `split`) for menu and split buttons, choices emit `item-click` with `parentId`; `RibbonItem.description` / `shortcut` and `tooltip-theme` for the shared b-tooltip; `RibbonItem.toggle` / `toggleGroup` / `pressed` with `setPressed()` / `isPressed()` for toggles and one-of sets; `toggleRibbon()` (double-click a tab, app-wide `collapse-shortcut`, default Ctrl+F1); `setQuickAccess()` / `getQuickAccess()` with `qat-key` / `qat-position` for the Quick Access Toolbar; key tips on `keytip-shortcut` (default Alt+Meta / Ctrl+Alt) with `keytip` overrides; `RibbonGroup.launcher` / `launcherLabel` emit `group-launcher`; `setContextualSets()` / `showContextual()` / `hideContextual()` with `RibbonTab.contextualSet` and `contextual-style` (band\|pill\|edge); `RibbonItem.gallery` with `setGallerySelection()` and `gallery-style` (framed\|open\|dropdown); `RibbonItem.field` with `setFieldValue()`, `item-change` and `field-caption` (none\|beside\|above); `hover` attribute (space-separated `preview` / `expand`; absent = both, `none` = click only) says what entering a tab does; `menu-size="sm"` its menus at b-dropdown-menu's sm scale; `tabs-only` attribute forces pure tab-strip mode (no panel, no expand/pin). Per-tab: `RibbonTab.noPanel` — explicit, or auto when a tab's groups hold exactly one plain nav link (its panel would only duplicate the tab click); when every tab is panelless the whole ribbon renders tabs-only |
 | `<b-tree-menu>` | BTreeMenu | `setItems(TreeMenuItem[])`, `expandAll()`, `collapseAll()`, `reveal(id)` |
 
 ### Command (1)
