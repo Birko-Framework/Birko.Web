@@ -33,26 +33,41 @@ export class BSwitch extends FormControlComponent {
         display: inline-block;
         width: 2.25rem;    /* 36px */
         height: 1.25rem;   /* 20px */
+        box-sizing: border-box;
         border-radius: var(--b-radius-full, 9999px);
+        /* TASK-1090 (the user's choice, option A): OFF is drawn by an outline and a small thumb in the muted text
+           colour, not by the fill. The fill alone (--b-bg-tertiary) was 1.07:1 on a white card and the white thumb as
+           faint, so an OFF switch could not be seen; the outline is 5:1 light and 6.5:1 dark (WCAG 1.4.11 asks 3:1). */
         background: var(--b-bg-tertiary);
+        border: 1.5px solid var(--b-text-muted);
         cursor: pointer;
         flex-shrink: 0;
-        transition: background var(--b-transition, 150ms ease);
+        transition: background var(--b-transition, 150ms ease), border-color var(--b-transition, 150ms ease);
       }
+      /* Inside the 1.5px outline the track is 33 x 17 px. OFF: an 11px muted thumb, 3px in. ON: a 12px white thumb,
+         2.5px in, moved 16px to the right end. */
       .thumb {
         position: absolute;
-        top: 0.125rem;     /* 2px inset */
-        left: 0.125rem;
-        width: 1rem;        /* 16px */
-        height: 1rem;
+        top: 3px;
+        left: 3px;
+        width: 11px;
+        height: 11px;
         border-radius: var(--b-radius-full, 9999px);
-        background: var(--b-input-thumb-bg, #ffffff);
-        box-shadow: var(--b-shadow-sm, 0 1px 2px rgba(0,0,0,0.1));
-        transition: transform var(--b-transition, 150ms ease);
+        background: var(--b-text-muted);
+        transition: transform var(--b-transition, 150ms ease), width var(--b-transition, 150ms ease),
+          height var(--b-transition, 150ms ease), top var(--b-transition, 150ms ease), left var(--b-transition, 150ms ease);
         pointer-events: none;
       }
-      input:checked ~ .track { background: var(--b-color-primary); }
-      input:checked ~ .track .thumb { transform: translateX(1rem); }
+      input:checked ~ .track { background: var(--b-color-primary); border-color: var(--b-color-primary); }
+      input:checked ~ .track .thumb {
+        top: 2.5px;
+        left: 2.5px;
+        width: 12px;
+        height: 12px;
+        background: var(--b-input-thumb-bg, #ffffff);
+        box-shadow: var(--b-shadow-sm, 0 1px 2px rgba(0,0,0,0.1));
+        transform: translateX(16px);
+      }
       input:focus-visible ~ .track {
         box-shadow: var(--b-focus-ring, 0 0 0 3px rgba(37, 99, 235, 0.15));
       }

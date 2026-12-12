@@ -150,6 +150,8 @@ jobs:
           - ribbon-hover-check
           # TASK-003: size on b-pagination and b-dropdown-menu, and menu-size / pagination-size passing it on.
           - size-check
+          # TASK-1090: an OFF b-switch is at least 3:1 on a card, light and dark.
+          - switch-contrast-check
           - category-ribbon-check
           - contextual-ribbon-check
           # TASK-1070: a key pressed while key tips change level acts on the new level; frames slowed in the page.
