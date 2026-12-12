@@ -13,6 +13,13 @@ interchangeable for consumers.
   b-data-table's `menu-size` (bulk More and row-action menus) and `pagination-size`, b-app-shell's `menu-size` (tenant
   switcher), and b-ribbon's `menu-size` (its own menus, QAT included). Without the attributes nothing changes.
   b-breadcrumb gets no `size` until a consumer needs one.
+- **b-form: a bad address in a `type: 'email'` field fails `validate()`** — Birko TASK-134 (FEATURE-001 D8, the
+  user's decision). The browser's address grammar decides, with the email rule's message: `foo@` used to pass a
+  `type: 'email'` field with no email rule. Consumers: Symbio's 6 such fields (register, setup, HR, invoicing
+  provider, platform and tenant sender email) now check the address. The other validity flags stay excluded.
+- **b-form: a `number` field's `min`, `max` and `step` reach its input** — Birko TASK-134. They were dropped, so a
+  `step: 0.1` field stepped by 1 (Symbio's IoT positions, sitemap priority). `validate()` still ignores range and
+  step on a number field, so no form starts rejecting input.
 
 ## v0.5.23 — 2026-12-09
 

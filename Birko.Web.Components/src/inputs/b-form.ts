@@ -875,8 +875,17 @@ export class BForm extends BaseComponent {
 
     // Type-specific
     switch (field.type) {
-      case 'password': case 'email': case 'number':
+      case 'password': case 'email':
         parts.push(`type="${field.type}"`);
+        break;
+      // TASK-134: min/max/step reach a number input, so its arrows and keys step by what the schema declares (Symbio's
+      // IoT positions declared step 0.1 and stepped by 1). validate() still reads no range or step flag off a number
+      // field, so no form starts rejecting input: that would be the implicit step=1 trap (_controlVerdict).
+      case 'number':
+        parts.push('type="number"');
+        if (field.min !== undefined) parts.push(`min="${escapeAttr(String(field.min))}"`);
+        if (field.max !== undefined) parts.push(`max="${escapeAttr(String(field.max))}"`);
+        if (field.step !== undefined) parts.push(`step="${escapeAttr(String(field.step))}"`);
         break;
       // `percent` is a decimal by definition — 12,5 % is an ordinary thing to type — so it renders
       // through the same mode rather than `type="number"`, which cannot accept a comma at all. The `%`
@@ -1288,16 +1297,21 @@ export class BForm extends BaseComponent {
    *   `type="number"`'s implicit-`step=1` legacy: a flag is set only because the schema asked for that
    *   constraint. Leaving them out would keep the two spellings of one constraint disagreeing — a `max`
    *   RULE reported through `validate()` while a `max` ATTRIBUTE only ever reached native submission.
+   * - **`typeMismatch` — only for a `type: 'email'` field (TASK-134, FEATURE-001 D8, the user's decision).** The
+   *   browser's address grammar decides, with the email rule's message (its own if the field has one), so one field
+   *   reports one wording. Measured before adopting: 6 Symbio fields reach it, none had an email rule, and the rule's
+   *   regex and the grammar disagree only at the edges (`a@b` passes the grammar; `ľubo@firma.sk`, `a@b..c` fail it).
+   *   No other type forwards its `type` (`tel`, `url` render as text), so nothing else can raise the flag.
    * - **Everything else is ignored, on purpose.** `valueMissing` belongs to `required`, which is handled
    *   above and returns before this runs, so adopting it would be a no-op. (The one place the two used to
    *   disagree, an unchecked required checkbox / switch that this form counted as filled, is closed by the
    *   per-type emptiness test, `_isEmpty`, TASK-132.)
    *   `customError` is the `error` attribute — this form's own verdict from the
-   *   previous run — so adopting it would make a corrected field stay broken forever. `typeMismatch`
-   *   (a `type: 'email'` field), `patternMismatch` and `tooLong` / `tooShort` are real browser opinions
-   *   that `b-form` has never surfaced and that each have a schema rule saying the same thing; turning
-   *   any of them on is the `stepMismatch` trap again, one field type at a time. Worth doing as its own
-   *   change with its own consumer sweep, not as a side effect of this one.
+   *   previous run — so adopting it would make a corrected field stay broken forever. `patternMismatch` and
+   *   `tooLong` / `tooShort` cannot fire: `pattern`, `minlength` and `maxlength` are never forwarded, and the D8
+   *   sweep kept it so (a browser pattern matches the whole value, and Symbio's image-URL pattern is a prefix; the
+   *   176 length fields all have rules). Range and step on a `type: 'number'` field stay ignored: ~110 Symbio
+   *   number fields hold fractions under the implicit step=1, now that min/max/step are forwarded too.
    *
    * `willValidate` is honoured rather than second-guessed: a disabled field is barred from constraint
    * validation natively, and `b-form` disables fields for `readonly` / `disabled` / `field.disabled`.
@@ -1311,9 +1325,14 @@ export class BForm extends BaseComponent {
     if (el.willValidate === false) return null;
 
     const ownsNumericRange = COMMA_TYPED_TYPES.has(field.type);
-    const flagged = v.badInput
+    const badEmail = field.type === 'email' && v.typeMismatch;
+    const flagged = v.badInput || badEmail
       || (ownsNumericRange && (v.rangeUnderflow || v.rangeOverflow || v.stepMismatch));
     if (!flagged) return null;
+    if (badEmail && !v.badInput) {
+      const ruleMessage = optText(field.rules?.find(r => r.type === 'email')?.message);
+      return { message: ruleMessage ?? fmt('common.invalidEmail', { label: formText(field.label) }, 'Invalid email address'), badInput: false };
+    }
 
     // The control's own message is preferred: it is specific ("Value must be 0 or less."), and it is
     // where localisation already belongs — `b-input` exposes each one as an overridable method.
