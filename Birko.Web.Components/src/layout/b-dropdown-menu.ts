@@ -74,6 +74,14 @@ export class BDropdownMenu extends BaseComponent {
         text-align: center;
         flex-shrink: 0;
       }
+      /* TASK-003: size="sm" (text scale) shrinks the menu's text and padding together; the trigger is the consumer's. */
+      :host([size="sm"]) .item {
+        gap: var(--b-space-xs, 0.25rem);
+        padding: var(--b-space-xs, 0.25rem) var(--b-space-sm, 0.5rem);
+        font-size: var(--b-text-xs, 0.6875rem);
+      }
+      :host([size="sm"]) .heading { padding: var(--b-space-2xs, 0.125rem) var(--b-space-sm, 0.5rem); font-size: var(--b-text-2xs, 0.625rem); }
+      :host([size="sm"]) .item-icon { width: var(--b-icon-sm, 0.875rem); }
     `;
   }
 

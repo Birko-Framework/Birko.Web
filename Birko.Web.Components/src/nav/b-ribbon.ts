@@ -764,6 +764,14 @@ export class BRibbon extends BaseComponent {
       .ribbon-menu-item[aria-disabled="true"] { opacity: var(--b-disabled-opacity, 0.5); cursor: default; }
       .ribbon-menu-item[aria-disabled="true"]:hover { background: none; color: var(--b-text); }
       .ribbon-menu-icon { width: 1.25em; text-align: center; flex-shrink: 0; }
+      /* TASK-003: menu-size="sm", the ribbon's menus (a command's menu, a split button's, the QAT's) at b-dropdown-menu's
+         sm scale. Its popups are its own, so this is a CSS switch on the host like b-dropdown-menu's size. */
+      :host([menu-size="sm"]) .ribbon-menu { padding: var(--b-space-2xs, 0.125rem); }
+      :host([menu-size="sm"]) .ribbon-menu-item {
+        gap: var(--b-space-xs, 0.25rem); padding: var(--b-space-2xs, 0.125rem) var(--b-space-xs, 0.25rem);
+        font-size: var(--b-text-xs, 0.6875rem);
+      }
+      :host([menu-size="sm"]) .ribbon-menu-shortcut { font-size: var(--b-text-2xs, 0.625rem); }
       .ribbon-menu-shortcut {
         margin-inline-start: auto; padding-inline-start: var(--b-space-lg, 1rem);
         font: inherit; font-size: var(--b-text-xs, 0.6875rem); color: var(--b-text-muted);

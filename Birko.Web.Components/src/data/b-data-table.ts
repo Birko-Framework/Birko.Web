@@ -140,7 +140,25 @@ export const PAGE_SIZE_STORAGE_KEY = 'symbio-page-size';
  * collects filter values and passes them as query params.
  */
 export class BDataTable extends BaseComponent {
-  static get observedAttributes() { return ['loading']; }
+  static get observedAttributes() { return ['loading', 'menu-size', 'pagination-size']; }
+
+  /**
+   * TASK-003: `menu-size` is the `size` of the table's menus (the bulk bar's More and a row's actions) and
+   * `pagination-size` the `size` of its b-pagination. A change reaches the rendered children directly: re-rendering
+   * the table for it would rebuild every row.
+   */
+  override attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
+    if (name !== 'menu-size' && name !== 'pagination-size') { super.attributeChangedCallback(name, oldValue, newValue); return; }
+    const target = name === 'menu-size' ? this.$<HTMLElement>('b-dropdown-menu.bulk-more') : this.$<HTMLElement>('b-pagination');
+    if (!target) return;
+    if (newValue === null) target.removeAttribute('size'); else target.setAttribute('size', newValue);
+  }
+
+  /** ` size="…"` for a child, from one of this table's `*-size` attributes; empty when unset. */
+  private _childSizeAttr(attr: 'menu-size' | 'pagination-size'): string {
+    const v = this.getAttribute(attr);
+    return v === null ? '' : ` size="${escapeAttr(v)}"`;
+  }
 
   private _config: DataTableConfig | null = null;
   private _allData: Record<string, unknown>[] = [];
@@ -477,7 +495,7 @@ export class BDataTable extends BaseComponent {
         <div class="footer">
           <span></span>
           ${hasBulk ? this._renderBulkBar() : ''}
-          <b-pagination page="${this._page}" total-pages="${this._totalPages}" total-count="${this._totalCount}"${pageSizeAttr}${pageSizesAttr}${labelAttrs}></b-pagination>
+          <b-pagination page="${this._page}" total-pages="${this._totalPages}" total-count="${this._totalCount}"${pageSizeAttr}${pageSizesAttr}${labelAttrs}${this._childSizeAttr('pagination-size')}></b-pagination>
         </div>
         <div class="sr-only bulk-live" role="status" aria-live="polite"></div>
         <b-confirm-dialog class="bulk-confirm"></b-confirm-dialog>
@@ -521,7 +539,7 @@ export class BDataTable extends BaseComponent {
         <span class="bulk-sep" aria-hidden="true"></span>
         <span class="bulk-tools">
           <span class="bulk-actions">${buttons}
-            <b-dropdown-menu class="bulk-more" align="right" hidden>
+            <b-dropdown-menu class="bulk-more" align="right"${this._childSizeAttr('menu-size')} hidden>
               <button type="button" slot="trigger" class="bulk-icon-btn" data-key="more" aria-label="${escapeAttr(this._l('moreActions', 'bwc.dataTable.moreActions', 'More actions'))}">&#8943;</button>
             </b-dropdown-menu>
           </span>
@@ -874,6 +892,8 @@ export class BDataTable extends BaseComponent {
         // Create a temporary dropdown
         const menu = document.createElement('b-dropdown-menu') as any;
         menu.setAttribute('align', 'right');
+        const menuSize = this.getAttribute('menu-size');
+        if (menuSize !== null) menu.setAttribute('size', menuSize);
 
         // Position the menu element at the button location
         // The internal _positionMenu uses this.getBoundingClientRect() to position the popover

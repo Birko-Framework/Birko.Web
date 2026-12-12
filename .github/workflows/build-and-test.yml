@@ -148,6 +148,8 @@ jobs:
           - ribbon-large-height-check
           # TASK-1079: the hover attribute turns a tab's hover preview and hover expand on and off.
           - ribbon-hover-check
+          # TASK-003: size on b-pagination and b-dropdown-menu, and menu-size / pagination-size passing it on.
+          - size-check
           - category-ribbon-check
           - contextual-ribbon-check
           # TASK-1070: a key pressed while key tips change level acts on the new level; frames slowed in the page.

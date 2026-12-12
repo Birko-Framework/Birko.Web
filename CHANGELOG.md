@@ -4,6 +4,26 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.24 — 2026-12-12
+
+- **`size` on b-pagination and b-dropdown-menu, and `menu-size` / `pagination-size` to pass it on** — Birko TASK-003.
+  b-pagination takes `size="sm"` (smaller text, tighter gaps, narrower page buttons, b-select's sm picker) and
+  `size="lg"` (larger text and spacing, b-button's default-size page buttons). b-dropdown-menu takes `size="sm"`: its
+  items' text and padding shrink together; the trigger is the app's. Components with menus pass a size on:
+  b-data-table's `menu-size` (bulk More and row-action menus) and `pagination-size`, b-app-shell's `menu-size` (tenant
+  switcher), and b-ribbon's `menu-size` (its own menus, QAT included). Without the attributes nothing changes.
+  b-breadcrumb gets no `size` until a consumer needs one.
+- **b-form: a bad address in a `type: 'email'` field fails `validate()`** — Birko TASK-134 (FEATURE-001 D8, the
+  user's decision). The browser's address grammar decides, with the email rule's message: `foo@` used to pass a
+  `type: 'email'` field with no email rule. Consumers: Symbio's 6 such fields (register, setup, HR, invoicing
+  provider, platform and tenant sender email) now check the address. The other validity flags stay excluded.
+- **b-form: a `number` field enforces the `min`, `max` and `step` its schema declares** — Birko TASK-134, the user's
+  decision. They were dropped, so a `step: 0.1` field stepped by 1, and nothing checked them. Now they reach the input
+  and `validate()` rejects a value outside them (`common.min` / `common.max`, `common.stepMismatch`). A number field
+  with no `step` gets `step="any"`: any fraction is valid, as it always was for `validate()`. Consumers: Symbio's 11
+  IoT fields with `step: 0.1` and `sitemapPriority` now refuse a value off their step (`0.25` in a 0.1 field);
+  gameshow's 6 fields with `min` refuse values below it.
+
 ## v0.5.23 — 2026-12-09
 
 - **b-ribbon: a `hover` attribute says what hovering a tab does** — Birko TASK-1079. A space-separated list: `preview`

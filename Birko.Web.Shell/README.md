@@ -503,6 +503,9 @@ protected override onMount(): void {
 | `getCurrentTenant()` | `null` | Active tenant |
 | `onTenantSwitch(id)` | noop | Tenant switch handler |
 
+The shell's `menu-size` attribute (`sm`) is the tenant switcher's `size` (b-dropdown-menu); a change reaches it without
+re-rendering the shell.
+
 ### Status bar
 
 | Method | Default | Purpose |
