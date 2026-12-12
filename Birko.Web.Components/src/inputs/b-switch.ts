@@ -44,29 +44,29 @@ export class BSwitch extends FormControlComponent {
         flex-shrink: 0;
         transition: background var(--b-transition, 150ms ease), border-color var(--b-transition, 150ms ease);
       }
-      /* Inside the 1.5px outline the track is 33 x 17 px. OFF: an 11px muted thumb, 3px in. ON: a 12px white thumb,
-         2.5px in, moved 16px to the right end. */
+      /* Sized in rem like the track, centred vertically, and placed from the edge it rests against, so it sits evenly
+         inside the outline at any root font size (a 14px root made the track 31.5 x 17.5 and pixel sizes pushed the ON
+         thumb onto the edge). OFF: a smaller muted thumb near the left; ON: a larger white thumb near the right. */
       .thumb {
         position: absolute;
-        top: 3px;
-        left: 3px;
-        width: 11px;
-        height: 11px;
+        top: 50%;
+        left: 0.1875rem;
+        width: 0.6875rem;
+        height: 0.6875rem;
         border-radius: var(--b-radius-full, 9999px);
         background: var(--b-text-muted);
-        transition: transform var(--b-transition, 150ms ease), width var(--b-transition, 150ms ease),
-          height var(--b-transition, 150ms ease), top var(--b-transition, 150ms ease), left var(--b-transition, 150ms ease);
+        transform: translateY(-50%);
+        transition: left var(--b-transition, 150ms ease), width var(--b-transition, 150ms ease),
+          height var(--b-transition, 150ms ease);
         pointer-events: none;
       }
       input:checked ~ .track { background: var(--b-color-primary); border-color: var(--b-color-primary); }
       input:checked ~ .track .thumb {
-        top: 2.5px;
-        left: 2.5px;
-        width: 12px;
-        height: 12px;
+        left: calc(100% - 0.75rem - 0.15625rem);
+        width: 0.75rem;
+        height: 0.75rem;
         background: var(--b-input-thumb-bg, #ffffff);
         box-shadow: var(--b-shadow-sm, 0 1px 2px rgba(0,0,0,0.1));
-        transform: translateX(16px);
       }
       input:focus-visible ~ .track {
         box-shadow: var(--b-focus-ring, 0 0 0 3px rgba(37, 99, 235, 0.15));
