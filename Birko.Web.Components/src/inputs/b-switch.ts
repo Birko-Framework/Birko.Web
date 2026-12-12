@@ -33,26 +33,41 @@ export class BSwitch extends FormControlComponent {
         display: inline-block;
         width: 2.25rem;    /* 36px */
         height: 1.25rem;   /* 20px */
+        box-sizing: border-box;
         border-radius: var(--b-radius-full, 9999px);
+        /* TASK-1090 (the user's choice, option A): OFF is drawn by an outline and a small thumb in the muted text
+           colour, not by the fill. The fill alone (--b-bg-tertiary) was 1.07:1 on a white card and the white thumb as
+           faint, so an OFF switch could not be seen; the outline is 5:1 light and 6.5:1 dark (WCAG 1.4.11 asks 3:1). */
         background: var(--b-bg-tertiary);
+        border: 1.5px solid var(--b-text-muted);
         cursor: pointer;
         flex-shrink: 0;
-        transition: background var(--b-transition, 150ms ease);
+        transition: background var(--b-transition, 150ms ease), border-color var(--b-transition, 150ms ease);
       }
+      /* Sized in rem like the track, centred vertically, and placed from the edge it rests against, so it sits evenly
+         inside the outline at any root font size (a 14px root made the track 31.5 x 17.5 and pixel sizes pushed the ON
+         thumb onto the edge). OFF: a smaller muted thumb near the left; ON: a larger white thumb near the right. */
       .thumb {
         position: absolute;
-        top: 0.125rem;     /* 2px inset */
-        left: 0.125rem;
-        width: 1rem;        /* 16px */
-        height: 1rem;
+        top: 50%;
+        left: 0.1875rem;
+        width: 0.6875rem;
+        height: 0.6875rem;
         border-radius: var(--b-radius-full, 9999px);
-        background: var(--b-input-thumb-bg, #ffffff);
-        box-shadow: var(--b-shadow-sm, 0 1px 2px rgba(0,0,0,0.1));
-        transition: transform var(--b-transition, 150ms ease);
+        background: var(--b-text-muted);
+        transform: translateY(-50%);
+        transition: left var(--b-transition, 150ms ease), width var(--b-transition, 150ms ease),
+          height var(--b-transition, 150ms ease);
         pointer-events: none;
       }
-      input:checked ~ .track { background: var(--b-color-primary); }
-      input:checked ~ .track .thumb { transform: translateX(1rem); }
+      input:checked ~ .track { background: var(--b-color-primary); border-color: var(--b-color-primary); }
+      input:checked ~ .track .thumb {
+        left: calc(100% - 0.75rem - 0.15625rem);
+        width: 0.75rem;
+        height: 0.75rem;
+        background: var(--b-input-thumb-bg, #ffffff);
+        box-shadow: var(--b-shadow-sm, 0 1px 2px rgba(0,0,0,0.1));
+      }
       input:focus-visible ~ .track {
         box-shadow: var(--b-focus-ring, 0 0 0 3px rgba(37, 99, 235, 0.15));
       }

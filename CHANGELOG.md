@@ -4,6 +4,14 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.25 — 2026-12-12
+
+- **b-switch: an OFF switch can be seen** — Birko TASK-1090, Symbio's report. OFF was drawn only by a `#f1f5f9` fill
+  (1.07:1 on a white card) holding a white thumb, so Symbio's settings switches were invisible when off. Now (the
+  user's choice) OFF has a 1.5px outline and a smaller thumb in the muted text colour: 5:1 on a light card, 6.5:1 on a
+  dark one (WCAG 1.4.11 asks 3:1). ON is unchanged: the primary track with a white thumb. A disabled switch is still
+  faded.
+
 ## v0.5.24 — 2026-12-12
 
 - **`size` on b-pagination and b-dropdown-menu, and `menu-size` / `pagination-size` to pass it on** — Birko TASK-003.
