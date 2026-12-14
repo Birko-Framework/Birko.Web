@@ -21,7 +21,9 @@ export class BRadio extends FormControlComponent {
         width: 1.125rem;    /* 18px */
         height: 1.125rem;
         border-radius: var(--b-radius-full, 9999px);
-        border: var(--b-border-width, 1px) solid var(--b-border);
+        /* TASK-1092 (Symbio's report, the user's choice A): the unchecked outline is the muted text colour, as the switch's
+           OFF outline (TASK-1090). --b-border was 1.23:1 on a white card and 1.41:1 on a dark one; this is 5:1 and 6.5:1. */
+        border: var(--b-border-width, 1px) solid var(--b-text-muted);
         background: var(--b-bg);
         cursor: pointer;
         flex-shrink: 0;
