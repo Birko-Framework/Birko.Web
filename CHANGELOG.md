@@ -4,6 +4,13 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.26 — 2026-12-14
+
+- **b-checkbox and b-radio: the unchecked outline can be seen** — Birko TASK-1092, Symbio's request after TASK-1090.
+  Their unchecked outline was `--b-border`, 1.23:1 on a white card and 1.41:1 on a dark one. It is now the muted text
+  colour, the same as the OFF switch's outline (the user's choice): 5.05:1 light, 6.46:1 dark. Checked states and
+  disabled fading are unchanged.
+
 ## v0.5.25 — 2026-12-12
 
 - **b-switch: an OFF switch can be seen** — Birko TASK-1090, Symbio's report. OFF was drawn only by a `#f1f5f9` fill
