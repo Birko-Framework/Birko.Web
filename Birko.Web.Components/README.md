@@ -394,7 +394,14 @@ use `creatable` for a pick-list that can grow.
 <b-button variant="primary" loading>Saving…</b-button>
 ```
 
-Attributes: `variant`, `size` (sm|lg), `type` (button|submit|reset), `disabled`, `loading`
+Attributes: `variant`, `size` (sm|lg), `type` (button|submit|reset), `disabled`, `loading`, `disabled-reason`
+
+**Saying why it is disabled.** A disabled button absorbs a tap, and with `disabled-reason` it shows the reason in a
+bubble at the button (cancel the `disabled-press` event to show it yourself):
+
+```html
+<b-button disabled disabled-reason="Run the timer first.">Done</b-button>
+```
 
 **Submitting a form.** The inner `<button>` lives in the shadow root, where it has no form owner — so a
 `b-button` does nothing to a surrounding `<form>` unless you say what it is. Opt in with `type`:

@@ -1,6 +1,11 @@
 import { FormControlComponent, define } from 'birko-web-core';
-import { spinSheet } from '../shared-styles';
-import { escapeAttr } from '../dom-utils';
+import { spinSheet, srOnlySheet } from '../shared-styles';
+import { escapeAttr, escapeHtml } from '../dom-utils';
+import '../layout/b-tooltip.js';
+import type { BTooltip } from '../layout/b-tooltip';
+
+/** How long the `disabled-reason` bubble stays up when nothing else closes it. */
+const REASON_MS = 3000;
 
 /**
  * A button that participates in a native `<form>`.
@@ -28,24 +33,58 @@ import { escapeAttr } from '../dom-utils';
  * A `b-button` contributes **no** `FormData` entry. Native `name`/`value` submitter semantics are not
  * reproducible here: `form.requestSubmit(submitter)` only accepts a native submit button belonging to the
  * form, so there is no way to be the submitter — see {@link formValue}.
+ *
+ * ## A disabled button takes the tap, and can say why (TASK-1099)
+ *
+ * A disabled or loading button **absorbs** a tap rather than refusing the pointer. It used to set
+ * `pointer-events: none` on the host, so the tap fell through to whatever lay behind it, and a user could not tell
+ * a deliberately disabled control from a broken app (Reps' device pass, 2026-08-10). Now the inner `<button>` alone
+ * refuses the pointer and the hit lands on the host. For `disabled` the browser then suppresses the click itself, as
+ * on any disabled form control; for `loading`, which is not, {@link _guard} stops it before any listener runs.
+ *
+ * `disabled-reason` names why the button is disabled. A tap on the disabled button fires a cancelable
+ * `disabled-press` `{ reason }`; not cancelled, the button shows the reason in a `b-tooltip` bubble at the button.
+ * The reason is also the inner button's accessible description, so a screen reader reads it with the dimmed control.
  */
 export class BButton extends FormControlComponent {
   static get observedAttributes() {
-    return ['variant', 'size', 'disabled', 'loading', 'aria-label', 'aria-current', 'title'];
+    return ['variant', 'size', 'disabled', 'loading', 'aria-label', 'aria-current', 'title', 'disabled-reason'];
   }
 
   static get sharedStyles() {
-    return [spinSheet];
+    return [spinSheet, srOnlySheet];
+  }
+
+  /** Closes the reason bubble: the timer and the listeners that end it early. Null while it is closed. */
+  private _reasonClose: AbortController | null = null;
+
+  constructor() {
+    super();
+    // In the constructor, so it is the host's FIRST click listener: at the target, capture listeners run before
+    // bubble ones, and this one is registered before any consumer could add one. It is never removed, because a
+    // disabled button must stay inert for as long as it exists. The click also never reaches an ancestor, which is
+    // the whole point: it used to land on the layout behind the button.
+    this.addEventListener('click', (e) => this._guard(e), { capture: true });
+    // The reason is shown on pointerup, NOT on click, because a click never arrives for the common case: b-button
+    // is a form-associated element, so with `disabled` set the browser itself suppresses the click event, the same
+    // as on a native disabled <button>. Pointer events are still delivered (measured in Chromium). The click guard
+    // above still matters for `loading`, which is not the `disabled` attribute and so is clicked normally.
+    this.addEventListener('pointerup', (e) => this._pressed(e));
   }
 
   static get styles() {
     return `
-      :host { display: inline-block; }
+      /* Positioned so the visually hidden reason (.sr-only is absolute) has its containing block inside the
+         button rather than outside the page's scroll container (TASK-725). */
+      :host { display: inline-block; position: relative; }
       :host([hidden]) { display: none; }
-      /* Block pointer events on the host too — otherwise clicks on host bounds
-         or listeners attached to the host fire even though the inner <button>
-         is disabled. */
-      :host([disabled]), :host([loading]) { pointer-events: none; }
+      /* A disabled host keeps pointer events on purpose (TASK-1099): it absorbs the tap, and _guard() stops the
+         click before any listener on the host or above it runs. The inner button below refuses the pointer, so the
+         hit lands on the host and no :hover style runs. */
+      :host([disabled]), :host([loading]) { cursor: not-allowed; }
+      /* Out of flow and sizeless, so neither adds a line under the button. The tooltip draws its bubble in the top
+         layer, which no ancestor's size or overflow clips. */
+      .reason, .reason-tip { position: absolute; top: 0; left: 0; width: 0; height: 0; }
       button {
         display: inline-flex; align-items: center; justify-content: center; gap: var(--b-space-sm);
         width: 100%; box-sizing: border-box;
@@ -108,19 +147,91 @@ export class BButton extends FormControlComponent {
     const ariaLabel = this.getAttribute('aria-label');
     const ariaCurrent = this.getAttribute('aria-current');
     const title = this.getAttribute('title');
+    // A button that can never explain itself renders none of the reason's parts: most buttons have no reason, and a
+    // table can hold hundreds of them. One that has a reason keeps its tooltip and live region while enabled too, so
+    // they already exist when it is disabled and the first tap is announced. The reason describes the control only
+    // while it is disabled; an enabled button saying why it is not enabled would be false.
+    const explains = this.attr('disabled-reason').trim() !== '';
+    const reason = disabled ? this.attr('disabled-reason').trim() : '';
     const fwd = [
       ariaLabel !== null ? `aria-label="${escapeAttr(ariaLabel)}"` : '',
       ariaCurrent !== null ? `aria-current="${escapeAttr(ariaCurrent)}"` : '',
       title !== null ? `title="${escapeAttr(title)}"` : '',
+      reason ? `aria-describedby="${this.uid}-reason"` : '',
     ].filter(Boolean).join(' ');
     // The inner button is always `type="button"`: it has no form owner in here, so its implicit `submit`
     // could never do anything, and stating it keeps the submit path visibly owned by _activate().
+    // The reason text and the live region sit OUTSIDE the button, or they would become part of its name.
     return `
       <button type="button" class="${variant}${loading ? ' loading' : ''}" ${disabled ? 'disabled' : ''} ${loading ? 'aria-busy="true"' : ''} ${fwd}>
         ${loading ? '<span class="spinner" aria-hidden="true"></span>' : ''}
         <slot></slot>
       </button>
+      ${explains ? `<span class="reason">
+        ${reason ? `<span class="sr-only" id="${this.uid}-reason">${escapeHtml(reason)}</span>` : ''}
+        <span class="sr-only announce" role="status" aria-live="polite"></span>
+      </span>
+      <b-tooltip class="reason-tip"></b-tooltip>` : ''}
     `;
+  }
+
+  private get _inert(): boolean {
+    return this.boolAttr('disabled') || this.boolAttr('loading');
+  }
+
+  /**
+   * The host's first click listener (see the constructor). A disabled or loading button stops the click here, so
+   * no listener on the host or on any ancestor runs.
+   */
+  private _guard(e: MouseEvent): void {
+    if (!this._inert) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }
+
+  /** A press released on a disabled button: say why, when it has a `disabled-reason`. */
+  private _pressed(e: PointerEvent): void {
+    if (!this._inert || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const reason = this.attr('disabled-reason').trim();
+    if (!reason) return;
+    const pressed = new CustomEvent('disabled-press', { detail: { reason }, bubbles: true, composed: true, cancelable: true });
+    if (!this.dispatchEvent(pressed)) return; // the consumer shows it itself
+    this._showReason(reason);
+  }
+
+  /** Show the reason in the bubble and announce it; a repeat tap restarts the bubble's timer. */
+  private _showReason(reason: string): void {
+    this._hideReason();
+    const tip = this.child<BTooltip>('.reason-tip');
+    tip?.showFor(this, { text: reason });
+
+    // Cleared first, then set on the next frame: a live region announces a change, so a second tap on the same
+    // button would otherwise say nothing.
+    const announce = this.$('.announce');
+    if (announce) {
+      announce.textContent = '';
+      requestAnimationFrame(() => { announce.textContent = reason; });
+    }
+
+    const close = new AbortController();
+    this._reasonClose = close;
+    const timer = setTimeout(() => this._hideReason(), REASON_MS);
+    close.signal.addEventListener('abort', () => clearTimeout(timer));
+    // The tap that opened the bubble has already had its pointerdown, so the next one anywhere closes it. Scroll
+    // closes it too, because the bubble is placed once and would otherwise float away from the button.
+    document.addEventListener('pointerdown', () => this._hideReason(), { capture: true, signal: close.signal });
+    window.addEventListener('scroll', () => this._hideReason(), { capture: true, passive: true, signal: close.signal });
+  }
+
+  private _hideReason(): void {
+    if (!this._reasonClose) return;
+    this._reasonClose.abort();
+    this._reasonClose = null;
+    this.child<BTooltip>('.reason-tip')?.hide();
+  }
+
+  protected onUnmount(): void {
+    this._hideReason();
   }
 
   // ── Form participation ──
@@ -154,8 +265,8 @@ export class BButton extends FormControlComponent {
   private _activate(): void {
     const type = this.attr('type', 'button');
     if (type !== 'submit' && type !== 'reset') return;
-    // `pointer-events: none` already blocks the pointer path, but a programmatic .click() or an Enter press
-    // routed to the host would otherwise still fire.
+    // _guard() already stops a click on a disabled host; this stays as the second line, for an activation that
+    // does not arrive as a click event.
     if (this.disabled || this.boolAttr('loading')) return;
     const form = this.form;
     if (!form) return;

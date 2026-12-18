@@ -88,8 +88,17 @@ subclass overrides and still win — i18n is an added layer, not a replacement.
 | `type` | `button` (default) \| `submit` \| `reset` — acts on the owning `<form>` |
 | `disabled` | boolean |
 | `loading` | boolean (shows spinner, disables click) |
+| `disabled-reason` | text — why the button is disabled; shown in a bubble when the disabled button is tapped, and the button's accessible description |
 
 Slot: default (button label/content).
+
+Events: `disabled-press` `{ reason }` — a disabled button with a `disabled-reason` was tapped. Cancelable: call
+`preventDefault()` to show the reason yourself instead of the bubble.
+
+**A disabled or loading button absorbs the tap** (TASK-1099): no `click` listener on it or on any ancestor runs. It
+used to refuse the pointer, so the tap landed on whatever was behind it. One consequence for a Playwright suite: a
+click on a disabled `b-button` now lands at once and does nothing, where it used to retry until the button was
+enabled, so wait for it to be enabled first (`bButtonControl` from `birko-web-testing/playwright`).
 
 CSS custom properties: `--b-button-padding-y`, `--b-button-padding-x` (per-axis padding; each `size` keeps
 its own default, so one rule raises the tap target at every call site).
