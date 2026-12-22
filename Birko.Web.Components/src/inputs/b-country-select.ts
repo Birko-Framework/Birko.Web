@@ -79,7 +79,10 @@ export class BCountrySelect extends FormControlComponent {
   }
 
   protected formAnchor(): HTMLElement | undefined {
-    return this.$<HTMLElement>('.country-control') ?? undefined;
+    // The validation anchor must be focusable: the browser focuses it to show the bubble (TASK-466; a div could not be). The inner b-select / b-multi-select is a
+    // form control too, so its own anchor is the one; an anchor may sit in a nested shadow root.
+    const inner = this.$<HTMLElement>('.country-control') as (HTMLElement & { formAnchor?: () => HTMLElement | undefined }) | null;
+    return inner?.formAnchor?.() ?? inner ?? undefined;
   }
 
   // ── Rendering ──

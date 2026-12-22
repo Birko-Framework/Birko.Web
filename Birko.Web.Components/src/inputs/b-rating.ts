@@ -226,7 +226,9 @@ export class BRating extends FormControlComponent {
   }
 
   protected formAnchor(): HTMLElement | undefined {
-    return this.$<HTMLElement>('.stars') ?? undefined;
+    // The validation anchor must be focusable: the browser focuses it to show the bubble (TASK-466; a div could not be).
+    return this.$<HTMLElement>('.stars input[type="radio"]:checked') ?? this.$<HTMLElement>('.stars input[type="radio"]')
+      ?? this.$<HTMLElement>('.stars') ?? undefined;
   }
 
   /** The radios' own `valueMissing` is the group's `required`; a read-only rating is barred from validation. */

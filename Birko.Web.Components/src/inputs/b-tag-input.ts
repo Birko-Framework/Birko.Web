@@ -360,7 +360,8 @@ export class BTagInput extends FormControlComponent {
   }
 
   protected formAnchor(): HTMLElement | undefined {
-    return this.$<HTMLElement>('.container') ?? undefined;
+    // The validation anchor must be focusable: the browser focuses it to show the bubble (TASK-466; a div could not be).
+    return this.$<HTMLElement>('.container input') ?? this.$<HTMLElement>('.container') ?? undefined;
   }
 
   private _splitPattern(): RegExp {
