@@ -4,6 +4,29 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.27 — 2026-12-22
+
+- **b-button: a disabled button takes the tap and says why** — Birko TASK-1099 (Reps TASK-163). A disabled or loading
+  `b-button` used to let a tap fall through to whatever lay behind it. Now the host absorbs it, no click listener on it or
+  above it runs, and `disabled-reason` shows the reason in a bubble at the button (cancel `disabled-press` to show it
+  yourself). Checked on Android Chrome and iOS Safari with real taps.
+- **The focus ring sits 2px out from the control** — Birko TASK-1113 (FEATURE-015 D17, refining TASK-983's ring).
+  `--b-focus-ring` / `--b-focus-ring-danger` are now a gap painted in `--b-bg`, then the 1px line, then the glow, so the
+  ring reads on a filled control (on a primary `b-button` the line used to be the button's own colour). New
+  `--b-focus-ring-line` / `--b-focus-ring-danger-line` keep the gapless ring; the inset forms are unchanged. `b-button`,
+  which showed the browser's outline, now draws the ring on `:focus-visible`.
+- **New `b-level-meter`** — Birko TASK-1114 (FEATURE-015 D18; the desktop's `BLevelMeter`). A segmented level meter with a
+  peak line: `level` / `peak` 0–1, `segments`, `orientation`, `label`; **zones** as an attribute
+  (`start:colour, …`) or `setZones()`, any number and order, default green / yellow / red from the tokens. `setLevel()`
+  renders once; `role="meter"` 0–100. Import `birko-web-components/feedback/b-level-meter`.
+- **Firefox shows the validation bubble for an invalid `b-*` control** — Birko TASK-466. In a raw `<form>`, Firefox could
+  not focus an invalid control inside a shadow root, logged "…is not focusable" and did nothing on Save. A form control's
+  host is now focusable for the moment of validation (the `invalid` event), so Firefox focuses the anchor. And
+  `b-tag-input`, `b-sortable-picker`, `b-rating` and `b-country-select` anchored on a wrapper no browser could focus;
+  each now anchors on its input. The submit stays refused in every engine.
+- **Docs: `BIRKO_WEB_SRC`** — Birko TASK-468. The Web checkout for JS builds is `BIRKO_WEB_SRC`; `BIRKO_SRC` is MSBuild's
+  and names the Framework checkout (a JS build finds the Web bucket beside it).
+
 ## v0.5.26 — 2026-12-14
 
 - **b-checkbox and b-radio: the unchecked outline can be seen** — Birko TASK-1092, Symbio's request after TASK-1090.
