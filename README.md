@@ -49,7 +49,8 @@ jobs. The same commands work locally:
    ```
 2. **playground:** the [Playground](https://github.com/Birko-Framework/Birko.Web.Playground) (a consumer of every
    subpath) bundled against this checkout, then its subpath and component harnesses. From its folder, with this repo at
-   `Birko/Web` beside it or `BIRKO_SRC` pointing here:
+   `Birko/Web` beside it or `BIRKO_WEB_SRC` pointing here (`BIRKO_SRC` is MSBuild's and names the Framework
+   checkout; a JS build finds the Web bucket beside it, Birko TASK-468):
    ```sh
    npm ci && node build.js && node entry-points-check.mjs && node verify.mjs
    ```
