@@ -90,10 +90,11 @@ one esbuild alias per package and its `tsconfig` `paths` pair. **That one alias 
 and every component**, because it maps the package name to the `src` directory, not to `src/index.ts`:
 
 ```js
-// build.js (esbuild)
+// build.js (esbuild); `web` is the Birko\Web checkout: BIRKO_WEB_SRC, else the Web bucket beside BIRKO_SRC (MSBuild's
+// variable, the FRAMEWORK checkout), else a walk up to Birko/Web (Birko TASK-468)
 alias: {
-  'birko-web-core':       `${BIRKO_SRC}/Birko.Web.Core/src`,
-  'birko-web-components': `${BIRKO_SRC}/Birko.Web.Components/src`,
+  'birko-web-core':       `${web}/Birko.Web.Core/src`,
+  'birko-web-components': `${web}/Birko.Web.Components/src`,
 }
 ```
 

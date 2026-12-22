@@ -2,8 +2,8 @@
 
 Shared browser-automation toolkit for **Birko.Web consumer apps** (Symbio, Playground, Presenter,
 WorkoutTracker, …). Source-only, like the other `Birko/Web/*` packages — **never built, never
-published**. Consumers reference it by a TypeScript `paths` entry resolved via the `BIRKO_SRC`
-convention; it is consumed by the **Node test runner, not esbuild**, so it needs **no** `build.js`
+published**. Consumers reference it by a TypeScript `paths` entry resolved via the `Birko/Web` bucket
+convention (`BIRKO_WEB_SRC` for JS; `BIRKO_SRC` is MSBuild's Framework checkout); it is consumed by the **Node test runner, not esbuild**, so it needs **no** `build.js`
 alias.
 
 ## Two lanes, one core
@@ -81,7 +81,7 @@ toolkit is consumed by the **Node test runner at runtime**, which changes everyt
 
 ## Adopting it in a new consumer
 
-1. **tsconfig path** (typecheck only; resolved via `BIRKO_SRC`, mirror your `birko-web-*` entries):
+1. **tsconfig path** (typecheck only; bucket-relative, mirror your `birko-web-*` entries):
 
    ```jsonc
    "baseUrl": ".",

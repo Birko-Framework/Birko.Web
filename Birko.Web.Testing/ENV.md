@@ -5,7 +5,8 @@ per shell / CI job; none are baked into the package.
 
 | Variable | Lane | Purpose | Example (Windows) |
 |---|---|---|---|
-| `BIRKO_SRC` | both | Locates the `Birko/Web` source bucket (same convention as `build.js`/`Directory.Build.props`). If unset, consumers walk up to find `Birko/Web`. | `C:\Source\Birko\Web` |
+| `BIRKO_WEB_SRC` | both | Locates the `Birko/Web` source bucket for JS builds and tests. If unset, the Web bucket beside `BIRKO_SRC`, else a walk up to `Birko/Web` (Birko TASK-468). | `C:\Source\Birko\Web` |
+| `BIRKO_SRC` | both | MSBuild's `$(BirkoSrc)`: the **Framework** checkout, not the Web one. A JS build uses only the Web bucket beside it. | `C:\Source\Birko\Framework` |
 | `PLAYWRIGHT_BROWSERS_PATH` | Playwright | Fixed cache dir for the Playwright-managed browsers. Set the same value in CI so the install is cached and reused. | `C:\pw-browsers` |
 | `PUPPETEER_SKIP_DOWNLOAD` | Puppeteer | `1` → Puppeteer does **not** download its own Chromium (it reuses Playwright's). Set before `npm install`. | `1` |
 | `PUPPETEER_EXECUTABLE_PATH` | Puppeteer | Absolute path to the Chromium binary Puppeteer should launch (point at Playwright's). `launchSession()` reads this by default. | `C:\pw-browsers\chromium-xxxx\chrome-win\chrome.exe` |
