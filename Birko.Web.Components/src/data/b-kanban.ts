@@ -108,6 +108,10 @@ export class BKanban extends BaseComponent {
   static get styles() {
     return `
       :host { display: block; }
+      /* The live region's containing block (TASK-726), so it scrolls with whatever scrolls the board. Not the host:
+         _checkStacked resolves stackBelow through an absolutely positioned probe, and a % there must keep resolving
+         against the board's surroundings, not against the board. */
+      .live { position: relative; }
 
       .board {
         display: flex;
@@ -397,7 +401,7 @@ export class BKanban extends BaseComponent {
            style="grid-template-columns: minmax(6rem, max-content) repeat(${this._columns.length}, minmax(var(--b-kanban-col-min-width, 16rem), 1fr));">
         ${this._renderRows(boardLanes, emptyText)}
       </div>
-      <div class="sr-only" aria-live="polite">${escapeHtml(this._liveText)}</div>
+      <div class="live"><div class="sr-only" aria-live="polite">${escapeHtml(this._liveText)}</div></div>
       ${this._controlsHint()}
       ${this._boardInstructions()}
     `;
@@ -408,7 +412,7 @@ export class BKanban extends BaseComponent {
       <div class="board" ${this._boardRole()}${this._renderStop ? '' : ' tabindex="0"'}>
         ${columnsHtml}
       </div>
-      <div class="sr-only" aria-live="polite">${escapeHtml(this._liveText)}</div>
+      <div class="live"><div class="sr-only" aria-live="polite">${escapeHtml(this._liveText)}</div></div>
       ${this._controlsHint()}
       ${this._boardInstructions()}
     `;
