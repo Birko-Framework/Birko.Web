@@ -338,6 +338,17 @@ and `attachInternals()` is constructor-only/once, so putting it there would make
 `b-card`, `b-modal`, `b-table` — a submittable listed element, `:invalid`-matchable and
 fieldset-disable-able. Form participation is opt-in by base class.
 
+**An invalid control's host is focusable for the moment of validation** (TASK-466). The browser fires `invalid` on each
+invalid control before it focuses the first one; `FormControlComponent` gives the host `tabindex=-1` then (unless it has
+its own) and takes it off when focus leaves. Without it, Firefox could not focus the control to show its bubble even with
+the inner control as `setValidity`'s anchor: it logged "The invalid form control with name='…' is not focusable" and a raw
+`<form>` did nothing. `delegatesFocus` also fixed Firefox and was rejected: it sends label clicks and `host.focus()` to
+the first focusable element (a stepper's minus button) and pulls focus on any click inside the control. **And
+`formAnchor()` must return a focusable element**: the browser focuses it. A wrapping `div` cannot be focused, so
+`b-tag-input`, `b-sortable-picker`, `b-rating` and `b-country-select` anchored on one and no engine could focus them; each
+now anchors on its input (`b-country-select` on its inner control's anchor). Playground `form-validation-focus-check` pins
+it per engine for ten controls: submit refused, no "not focusable" error, focus on `formAnchor()`, no tabindex left.
+
 Converting or writing a value-bearing control:
 
 1. **`extends FormControlComponent`**; no `formAssociated` / `attachInternals()` of your own (the base owns
