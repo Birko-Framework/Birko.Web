@@ -125,6 +125,9 @@ export class BButton extends FormControlComponent {
       .danger:hover { background: var(--b-color-danger-hover); }
       .ghost { background: transparent; color: var(--b-text-secondary); }
       .ghost:hover { background: var(--b-bg-tertiary); }
+      /* Keyboard focus (TASK-1113): the shared ring, which sits 2px out from the button with the gap in the page colour, so
+         it reads on a filled variant too. Before, b-button had no rule and showed the browser's default outline. */
+      button:focus-visible { outline: none; box-shadow: var(--b-focus-ring); }
       /* Sizes — match :host([size]) pattern used by other components. Each keeps its own default and still
          yields to the padding tokens, so a consumer can raise the tap target across every size with one rule
          instead of adding an attribute at every call site. */
