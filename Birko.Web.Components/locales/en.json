@@ -1,5 +1,8 @@
 {
   "bwc": {
+    "levelMeter": {
+      "label": "Level"
+    },
     "common": {
       "close": "Close",
       "confirm": "Confirm",

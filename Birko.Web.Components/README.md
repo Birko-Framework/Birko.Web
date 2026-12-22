@@ -1,6 +1,6 @@
 # Birko.Web.Components
 
-Shadow DOM web components for building data-driven UIs. Built on `Birko.Web.Core`. **65 components** across inputs, layout, data, feedback, navigation, and command palette.
+Shadow DOM web components for building data-driven UIs. Built on `Birko.Web.Core`. **66 components** across inputs, layout, data, feedback, navigation, and command palette.
 
 ## Install
 
@@ -77,7 +77,7 @@ Every Presenter surface was checked for undefined `b-*` tags through every shado
 | `inputs` | `birko-web-components/inputs/b-button`, `birko-web-components/inputs/b-checkbox`, `birko-web-components/inputs/b-color-picker`, `birko-web-components/inputs/b-country-select`, `birko-web-components/inputs/b-date-picker`, `birko-web-components/inputs/b-date-range-picker`, `birko-web-components/inputs/b-datetime-picker`, `birko-web-components/inputs/b-file-upload`, `birko-web-components/inputs/b-form`, `birko-web-components/inputs/b-inline-edit`, `birko-web-components/inputs/b-input`, `birko-web-components/inputs/b-markdown-editor`, `birko-web-components/inputs/b-multi-select`, `birko-web-components/inputs/b-option-group`, `birko-web-components/inputs/b-qty-stepper`, `birko-web-components/inputs/b-radio`, `birko-web-components/inputs/b-range`, `birko-web-components/inputs/b-rating`, `birko-web-components/inputs/b-search-input`, `birko-web-components/inputs/b-segmented`, `birko-web-components/inputs/b-select`, `birko-web-components/inputs/b-sortable-picker`, `birko-web-components/inputs/b-switch`, `birko-web-components/inputs/b-tag-input`, `birko-web-components/inputs/b-textarea`, `birko-web-components/inputs/b-time` |
 | `layout` | `birko-web-components/layout/b-accordion`, `birko-web-components/layout/b-button-group`, `birko-web-components/layout/b-card`, `birko-web-components/layout/b-carousel`, `birko-web-components/layout/b-chat`, `birko-web-components/layout/b-confirm-dialog`, `birko-web-components/layout/b-drawer`, `birko-web-components/layout/b-dropdown-menu`, `birko-web-components/layout/b-gallery`, `birko-web-components/layout/b-modal`, `birko-web-components/layout/b-split-panel`, `birko-web-components/layout/b-tabs`, `birko-web-components/layout/b-toolbar`, `birko-web-components/layout/b-tooltip`, `birko-web-components/layout/b-tour`, `birko-web-components/layout/layout-state` |
 | `data` | `birko-web-components/data/b-badge`, `birko-web-components/data/b-chart`, `birko-web-components/data/b-code-block`, `birko-web-components/data/b-data-table`, `birko-web-components/data/b-definition-list`, `birko-web-components/data/b-editable-table`, `birko-web-components/data/b-json-diff`, `birko-web-components/data/b-json-viewer`, `birko-web-components/data/b-kanban`, `birko-web-components/data/b-object-tree`, `birko-web-components/data/b-pagination`, `birko-web-components/data/b-pre`, `birko-web-components/data/b-sortable-item`, `birko-web-components/data/b-sortable-list`, `birko-web-components/data/b-stat`, `birko-web-components/data/b-table`, `birko-web-components/data/b-tag`, `birko-web-components/data/b-xml-viewer` |
-| `feedback` | `birko-web-components/feedback/b-empty`, `birko-web-components/feedback/b-progress`, `birko-web-components/feedback/b-skeleton`, `birko-web-components/feedback/b-spinner`, `birko-web-components/feedback/b-stale-banner`, `birko-web-components/feedback/b-sync-status`, `birko-web-components/feedback/b-toast` (b-toast-item) |
+| `feedback` | `birko-web-components/feedback/b-empty`, `birko-web-components/feedback/b-level-meter`, `birko-web-components/feedback/b-progress`, `birko-web-components/feedback/b-skeleton`, `birko-web-components/feedback/b-spinner`, `birko-web-components/feedback/b-stale-banner`, `birko-web-components/feedback/b-sync-status`, `birko-web-components/feedback/b-toast` (b-toast-item) |
 | `nav` | `birko-web-components/nav/b-breadcrumb`, `birko-web-components/nav/b-ribbon`, `birko-web-components/nav/b-sidebar`, `birko-web-components/nav/b-tree-menu` |
 | `command` | `birko-web-components/command/b-command-palette` |
 
@@ -1947,6 +1947,32 @@ an archive). For a whole CRUD page, use the Shell's `deleteMode: 'undo'` rather 
 <b-spinner></b-spinner>
 <b-spinner size="lg"></b-spinner>
 ```
+
+### b-level-meter
+
+Segmented level meter with a peak line (Birko TASK-1114; the desktop's `BLevelMeter`). `level` and `peak` are 0–1
+(clamped; `peak` 0 = no line); `segments` (default 16) and `orientation` (`vertical` default, fills bottom-up;
+`horizontal`, left to right). **Zones** colour the segments: any number, any order, each `start:colour` — a segment takes
+the zone with the highest start it has reached. With none, green / yellow / red at 0 / 0.6 / 0.85 from the success /
+warning / danger tokens. A colour is a hex or named colour, a colour function (`rgb()`, `hsl()`, `oklch()`, `color-mix()`…) or `var(--…)`; anything else (`url()`, …) is dropped. Screen readers read a meter
+(`role="meter"`, 0–100, named by `label`).
+
+```html
+<b-level-meter level="0.62" peak="0.8"></b-level-meter>
+<b-level-meter orientation="horizontal" segments="20" level="0.91" label="Quota"></b-level-meter>
+<!-- "bad when low": the zones start red -->
+<b-level-meter orientation="horizontal" level="0.12" label="Battery"
+  zones="0:var(--b-color-danger), 0.15:var(--b-color-warning), 0.3:var(--b-color-success)"></b-level-meter>
+```
+
+```ts
+meter.setLevel(0.7, 0.85);                                   // many times a second (audio)
+meter.setZones([{ start: 0, color: 'var(--b-color-info)' }]);  // null restores the defaults
+```
+
+Size it with `width` / `height`, or `--b-level-meter-thickness` / `--b-level-meter-length`. Also
+`--b-level-meter-peak` (default `--b-text`), `--b-level-meter-unlit-opacity` (0.18), `--b-level-meter-track`
+(`--b-bg-tertiary`), `--b-level-meter-gap` (2px).
 
 ### b-progress
 

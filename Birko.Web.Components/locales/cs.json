@@ -1,5 +1,8 @@
 {
   "bwc": {
+    "levelMeter": {
+      "label": "Úroveň"
+    },
     "common": {
       "close": "Zavřít",
       "confirm": "Potvrdit",

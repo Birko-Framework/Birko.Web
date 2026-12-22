@@ -19,7 +19,7 @@ src/
 ├── data/            # b-table, b-editable-table, b-data-table, b-pagination,
 │                    # b-badge, b-tag, b-chart, b-kanban, b-pre, b-code-block,
 │                    # b-definition-list, b-object-tree, b-json-viewer, b-json-diff, b-xml-viewer
-├── feedback/        # b-toast (+ toast manager), b-spinner, b-progress, b-empty, b-skeleton, b-stale-banner
+├── feedback/        # b-toast (+ toast manager), b-spinner, b-progress, b-level-meter, b-empty, b-skeleton, b-stale-banner
 ├── dialogs/         # imperative helpers (NOT components): confirm/confirmDelete/alert/prompt/
 │                    # choose/promptForm/busy/notify — a lean subpath over the components below
 ├── nav/             # b-sidebar, b-breadcrumb, b-ribbon, b-tree-menu
@@ -506,11 +506,12 @@ each file alone), on a component with no `exports` entry, and on one missing fro
 | `<b-json-diff>` | BJsonDiff | `setData(a, b)`, `setOptions(JsonDiffViewOptions)`, `getResult()`, `expandAll()`, `collapseAll()` | `label-a`, `label-b`, `view` (tree\|split), `only-changes`, `format` (json\|xml — XML split view shows the original XML), `size`, `max-height`; emits `diff-computed`, `view-change`, `only-changes-change`, `toggle` |
 | `<b-xml-viewer>` | BXmlViewer | `setSource(xml)`, `setDocument(doc)`, `getSource()`, `expandAll()`, `collapseAll()` | `src`, `expanded-depth`, `max-depth`, `size`, `no-copy`, `max-height`, `sticky-header` (page) |
 
-### Feedback (6)
+### Feedback (7)
 | Tag / Export | Key API |
 |---|---|
 | `toast` (manager) | `toast.success(msg)`, `toast.error(msg)`, `toast.warning(msg)`, `toast.info(msg)`, `toast.show(msg, variant?, durationMs?, { action })`, `toast.notify(msg, opts)` — `show`/`notify` return the `<b-toast-item>`; an `action` (`{ label?, onClick }`, label default `bwc.common.undo`) renders a button that dismisses then runs the callback. Dismissal pauses while a toast is hovered or holds focus (TASK-545). `message` and `icon` are text, escaped at render (TASK-597) |
 | `<b-spinner>` | `size` attribute (sm\|md\|lg) |
+| `<b-level-meter>` | `setLevel(level, peak?)`, `setZones(zones \| null)`; attributes `level`, `peak` (0–1, clamped), `segments`, `orientation` (vertical\|horizontal), `zones` (`start:colour, …`; default green / yellow / red from the tokens), `label`; `role="meter"` 0–100 (TASK-1114) |
 | `<b-progress>` | `setValue(value, max?)`; attributes `type` (linear\|circular), `value`, `max`, `indeterminate`, `label`, `show-value`, `value-format` (percent\|fraction\|value), `size` (sm\|md\|lg\|xl), `variant` (primary\|success\|warning\|danger\|info\|secondary), `striped`, `animated` (linear only), `thickness` (circular stroke width); events `change`, `complete` |
 | `<b-empty>` | `icon`, `message` attributes |
 | `<b-skeleton>` | `type` (text\|circle\|table\|form), `rows`, `columns` attributes |
