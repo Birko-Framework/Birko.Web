@@ -10,6 +10,8 @@ export const GRIP_ICON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidd
 
 /** A press on one of these inside a row is the row's own control, never the start of a drag. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, label, [contenteditable=""], [contenteditable="true"], [role="button"]';
+/** What a press may focus: the pressed handle, or a row that is itself the focusable item (a tree row). */
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]';
 /** On touch, a row (not its handle) drags after a still press this long, so a swipe still scrolls the page. */
 const HOLD_MS = 350;
 /** Distance from the scroller's edge at which a drag scrolls it. */
@@ -89,6 +91,12 @@ export class PointerDrag {
     this._state = s;
     if (s.armed) {
       e.preventDefault(); // no text selection, no native drag of an image in the row
+      // preventDefault also stops the browser focusing what was pressed, so a click on a handle left focus where it was
+      // and the keys that followed went elsewhere (TASK-975). Focus it here: the first focusable element from the press
+      // up to the row, the row included. `focusVisible: false`: script focus would otherwise draw the keyboard ring
+      // (Chrome, measured); a pointer press draws none, as with a native click.
+      ([...inside, row.el].find((n) => n.matches(FOCUSABLE)) as HTMLElement | undefined)
+        ?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
       row.el.setPointerCapture(e.pointerId);
       return;
     }
