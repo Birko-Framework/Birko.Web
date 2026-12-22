@@ -75,9 +75,14 @@ export abstract class BaseComponent extends HTMLElement {
   /** Override to return the component's HTML template. */
   abstract render(): string;
 
+  /** How the shadow root is attached. A subclass that must change it (form controls, TASK-466) overrides this. */
+  protected static get shadowOptions(): ShadowRootInit {
+    return { mode: 'open' };
+  }
+
   constructor() {
     super();
-    this.attachShadow({ mode: 'open' });
+    this.attachShadow((this.constructor as typeof BaseComponent).shadowOptions);
   }
 
   async connectedCallback(): Promise<void> {

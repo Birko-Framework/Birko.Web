@@ -338,6 +338,12 @@ and `attachInternals()` is constructor-only/once, so putting it there would make
 `b-card`, `b-modal`, `b-table` — a submittable listed element, `:invalid`-matchable and
 fieldset-disable-able. Form participation is opt-in by base class.
 
+**The shadow root delegates focus** (`FormControlComponent.shadowOptions`, `delegatesFocus: true`, TASK-466). The host is
+then focusable and hands focus to its first focusable shadow element. Without it, Firefox could not focus an invalid
+control to show its validation bubble, even with the inner control as `setValidity`'s anchor: it logged "The invalid form
+control with name='…' is not focusable" and a raw `<form>` just did nothing. Do not override `shadowOptions` back to
+`{ mode: 'open' }` in a control; Playground `form-validation-focus-check` pins it in Chrome and Firefox.
+
 Converting or writing a value-bearing control:
 
 1. **`extends FormControlComponent`**; no `formAssociated` / `attachInternals()` of your own (the base owns

@@ -36,6 +36,17 @@ import { BaseComponent } from './base-component.js';
 export abstract class FormControlComponent extends BaseComponent {
   static formAssociated = true;
 
+  /**
+   * `delegatesFocus` makes the host focusable, handing focus to its first focusable shadow element (Birko TASK-466).
+   * Without it Firefox cannot focus an invalid control to show its validation bubble, even with the inner control passed
+   * to `setValidity` as the anchor: it logs "The invalid form control with name='…' is not focusable" and the form just
+   * does nothing. Measured in Firefox 155: anchor only, error; a focusable host, no error and focus on the anchor. Chrome
+   * shows the bubble either way, and both engines refuse the submit either way.
+   */
+  protected static get shadowOptions(): ShadowRootInit {
+    return { mode: 'open', delegatesFocus: true };
+  }
+
   private _internals: ElementInternals;
   /**
    * State at first sync, restored by `form.reset()`. `unknown` because the shape is per-control — a
