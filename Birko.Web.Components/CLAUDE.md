@@ -1796,6 +1796,15 @@ Where it isn't (formatted display strings in the pickers, an option label in sea
 typing buffer in `b-tag-input`, never-invalid `type="range"`/`type="color"`), the control opts out and
 gets a generic `required` check.
 
+**Borrowed means only what the engine has** (TASK-467). An engine that does not implement an input type falls
+back to `type="text"` and has no range validity to lend, so `<b-date-picker native min="…">` enforces nothing
+there and reports valid, silently. Measured 2026-12-23: Chrome, Firefox and Safari (27.2, iOS 18.7) implement
+`<input type="date">` and enforce `min` / `max`; Playwright's Windows WebKit build (26.5) does not. Left as it is
+on purpose: no browser a user runs is affected, a warning would fire only in that test build, and falling back
+to the custom picker would change rendering for nobody. Playground `form-assoc-smoke` checks the mirror in every
+engine and `min` wherever the engine has a date input, so `webkit-check` excuses nothing. A server still checks
+dates it relies on, as with any client-side validation.
+
 Submitted shapes that aren't one plain string: `b-multi-select` / `b-tag-input` → **one entry per value**
 under `name` (native `<select multiple>` shape; also non-lossy for values containing a comma, which the
 joined `.value` is not); `b-range` range mode → `name-from`/`name-to`; `b-date-range-picker` →
