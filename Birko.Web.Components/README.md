@@ -1448,9 +1448,11 @@ In `b-data-table`, `paginationLabels.items` may be a function of the count; `bas
 
 `danger` and `warning` paint their own, stronger pair so an alert reads as urgent and not merely legible: `--b-badge-danger-bg` /
 `--b-badge-danger-text` and `--b-badge-warning-bg` / `--b-badge-warning-text` (TASK-599). The light and dark themes give them a
-saturated tint and a deeper text; neon, finstat and inverse point them at their own `--b-color-*-light` / `-text`. The shared
-tokens, which diffs, banners, menus and stats also use, are not changed. A theme that sets none of these falls back to the shared
-pair. Set them in `tokens.json` (Birko.DesignTokens), never in the generated CSS.
+saturated tint and a deeper text; neon, finstat and inverse point them at their own `--b-color-*-light` / `-text`. **The rule
+(TASK-993): small status markers use this pair, large areas keep the shared calm one.** So `b-sync-status`'s chips and
+`b-stat`'s negative delta read like the badge of the same meaning, while diff lines, banners, menu and table highlights
+and kanban's refused-drop outline keep the shared `--b-color-*-light` / `-text`, which are not changed. A theme that sets
+none of these falls back to the shared pair. Set them in `tokens.json` (Birko.DesignTokens), never in the generated CSS.
 
 ### b-chart
 
