@@ -1,4 +1,4 @@
-import { BaseComponent, define } from 'birko-web-core';
+import { BaseComponent, define, randomId } from 'birko-web-core';
 import { formFieldSheet } from '../shared-styles';
 import { renderField, fieldAria } from './label-hint';
 import { isActivationKey } from '../dom-utils';
@@ -307,7 +307,7 @@ export class BFileUpload extends BaseComponent {
     const newFiles: UploadFile[] = [];
     for (const file of files) {
       const uf: UploadFile = {
-        id: crypto.randomUUID(),
+        id: randomId(), // not crypto.randomUUID(): it does not exist over plain HTTP (TASK-1120)
         file,
         name: file.name,
         size: file.size,
