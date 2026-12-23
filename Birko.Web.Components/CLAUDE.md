@@ -724,7 +724,7 @@ app's call; its note now cites the rule and has Reps' measured padding rule inst
 
 For FlowerFurStudio's product page (its FEATURE-004 D27). The thumbnail strip's scrollbar is gone; it scrolls between `‹ ›`
 buttons (`.round-btn` from `slideNavSheet`) beside it, so no thumbnail is covered (owner's choice). A click scrolls about
-the strip's width, smooth unless reduced motion; each is disabled at its end, and both are hidden when everything fits.
+the strip's width, smooth unless reduced motion; each is unavailable at its end (`aria-disabled`, never `disabled`: a disabled button loses focus, TASK-1115; the same for the main arrows and b-carousel's), and both are hidden when everything fits.
 The zoom pane hides its scrollbars too: a mouse drags a magnified photo (a click without movement still toggles), touch
 pans natively, and the focused pane moves with the arrow keys; Enter / Space magnify, so a keyboard can zoom at all. Keys
 `bwc.gallery.previousPhotos`, `nextPhotos`, `zoomPane` (en, sk, cs). Playground: `gallery-smoke`, `device-fix-check` (real mouse).

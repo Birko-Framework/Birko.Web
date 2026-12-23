@@ -208,3 +208,19 @@ export class SlideTrack {
     this._watchdog = null;
   }
 }
+
+/**
+ * Mark a prev / next arrow as at (or away from) its end. `aria-disabled`, never `disabled` (TASK-1115): a button that
+ * becomes disabled loses focus, so the press that reached the first or last slide dropped focus to the page, and a
+ * screen reader started reading the page again. An aria-disabled button keeps focus, is read as unavailable, and looks
+ * the same (slideNav sheet); its click handler checks `atEnd` and does nothing.
+ */
+export function setAtEnd(button: HTMLButtonElement, atEnd: boolean): void {
+  if (atEnd) button.setAttribute('aria-disabled', 'true');
+  else button.removeAttribute('aria-disabled');
+}
+
+/** Whether an arrow is at its end (see `setAtEnd`). */
+export function atEnd(button: Element): boolean {
+  return button.getAttribute('aria-disabled') === 'true';
+}

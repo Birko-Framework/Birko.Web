@@ -634,9 +634,11 @@ input.has-error:focus, select.has-error:focus {
   line-height: 1;
   cursor: pointer;
 }
-.round-btn:hover:not(:disabled) { background: var(--b-bg-tertiary); }
+.round-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-bg-tertiary); }
 .round-btn:focus-visible, .dot:focus-visible { outline: none; box-shadow: var(--b-focus-ring); }
-.round-btn:disabled { opacity: var(--b-disabled-opacity, 0.5); cursor: default; }
+/* An arrow at its end is aria-disabled, not disabled (TASK-1115): a button that becomes disabled loses focus, so the
+   press that reached the first or last slide dropped focus to the page and a screen reader started over. */
+.round-btn:disabled, .round-btn[aria-disabled="true"] { opacity: var(--b-disabled-opacity, 0.5); cursor: default; }
 .arrow { position: absolute; z-index: 1; top: 50%; transform: translateY(-50%); }
 .arrow.prev { inset-inline-start: var(--b-space-sm, 0.5rem); }
 .arrow.next { inset-inline-end: var(--b-space-sm, 0.5rem); }
