@@ -1,0 +1,9 @@
+{
+  "name": "birko-web",
+  "private": true,
+  "type": "module",
+  "description": "Not a package: the Birko.Web.* libraries each have their own package.json. This file only holds the unit-test entry point (TASK-052).",
+  "scripts": {
+    "test": "node --import ./test/register.mjs --test \"Birko.Web.*/src/**/*.test.ts\""
+  }
+}

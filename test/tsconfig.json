@@ -1,0 +1,24 @@
+{
+  // Type-checks the *.test.ts files, which the libraries' own tsconfigs exclude: they need Node's types, which the
+  // libraries must not depend on. CI installs @types/node for this (build-and-test.yml, job "unit").
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    // As in Birko.Web.Shell/tsconfig.json: the sources the tests import name Core and Components as packages.
+    "paths": {
+      "birko-web-core": ["../Birko.Web.Core/src/index.ts"],
+      "birko-web-core/*": ["../Birko.Web.Core/src/*/index.ts"],
+      "birko-web-components": ["../Birko.Web.Components/src/index.ts"],
+      "birko-web-components/*": ["../Birko.Web.Components/src/*/index.ts"]
+    }
+  },
+  "include": ["../Birko.Web.*/src/**/*.test.ts"]
+}
