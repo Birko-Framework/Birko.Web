@@ -17,5 +17,6 @@
       "birko-web-components/*": ["../Birko.Web.Components/src/*/index.ts"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
 }

@@ -64,6 +64,26 @@ jobs:
         working-directory: Birko.Web.Testing
         run: npx tsc -p tsconfig.json
 
+  # Pure-logic unit tests beside the code (TASK-052): Node's own runner, no dependencies to install. Node 24 strips the
+  # types itself; test/register.mjs maps the libraries' './x.js' imports to './x.ts'. The tests are type-checked too,
+  # with Node's types installed here, pinned, without a lockfile (the libraries themselves never depend on them).
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Type-check the unit tests
+        run: >
+          npm install --no-save --no-package-lock --no-audit --no-fund typescript@5.6.3 @types/node@22.20.7
+          && npx tsc -p test/tsconfig.json
+
   playground:
     runs-on: ubuntu-latest
     steps:

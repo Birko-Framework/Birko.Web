@@ -37,7 +37,7 @@ breaking change is never left on `main` untagged. `package.json` `version` field
 
 ## Checks
 
-CI ([`build-and-test`](.github/workflows/build-and-test.yml), every push and pull request to `main`; TASK-674) runs two
+CI ([`build-and-test`](.github/workflows/build-and-test.yml), every push and pull request to `main`; TASK-674) runs these
 jobs. The same commands work locally:
 
 1. **typecheck:** each library under its own strict `tsconfig.json`, with TypeScript pinned at 5.6.3:
@@ -54,6 +54,20 @@ jobs. The same commands work locally:
    ```sh
    npm ci && node build.js && node entry-points-check.mjs && node verify.mjs
    ```
+3. **unit:** the pure-logic unit tests, `*.test.ts` beside the code they test, on Node's own runner (`node --test` and
+   `node:assert`; Node 24, which strips the types itself). Nothing to install: Birko.Web has no dependencies, and
+   [`test/resolve-ts.mjs`](test/resolve-ts.mjs) maps the libraries' `./x.js` imports to `./x.ts` (Birko TASK-052):
+   ```sh
+   npm test
+   # Type-check the tests too (they need Node's types, which the libraries do not depend on):
+   npm install --no-save --no-package-lock typescript@5.6.3 @types/node@22.20.7 && npx tsc -p test/tsconfig.json
+   ```
+   **What belongs here:** code that runs without a DOM: Core's `http`, `i18n`, `state`, `router`, `diff`, `css`,
+   `storage`, `pwa`, and Shell's `modules` and `commands`. A component, anything built on `BaseComponent`, and
+   IndexedDB code (`offline`'s `MirrorStore`, the action queue) stay in the Playground's browser harnesses above,
+   which run them in a real engine. Node runs class fields with define semantics where the libraries compile with
+   `useDefineForClassFields: false`; that only differs for a field a base class also sets, which is the components'
+   pattern, so it is one more reason they stay in the browser.
 
 [`token-parity`](.github/workflows/token-parity.yml) checks that the generated CSS matches `tokens.json`. The
 Playground's other browser checks (`keyboard-check`, `device-fix-check`, …) stay local gates for now; see TASK-1030.
