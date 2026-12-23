@@ -1,5 +1,6 @@
 import { signal, type Unsubscribe } from '../state/signal.js';
 import { openDatabase, idbRequest, txComplete } from '../storage/idb.js';
+import { randomId } from '../random-id.js';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -168,7 +169,7 @@ export class ActionQueue {
   async enqueue(action: Omit<QueuedAction, 'id' | 'timestamp' | 'status' | 'retries'>): Promise<string> {
     const entry: QueuedAction = {
       ...action,
-      id: crypto.randomUUID(),
+      id: randomId(), // not crypto.randomUUID(): it does not exist over plain HTTP (TASK-1120)
       timestamp: Date.now(),
       status: 'pending',
       retries: 0,

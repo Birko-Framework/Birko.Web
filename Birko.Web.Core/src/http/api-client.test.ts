@@ -260,3 +260,29 @@ test('TASK-508 postForm: never queued, online or offline; a failed upload is the
   assert.ok(plainFailure(rNet), 'on a network error');
   assert.ok(plainFailure(rOffline), 'offline');
 });
+
+// ── TASK-1120: a queue that cannot store the write answers like an unsent write, never with an exception ──
+
+test('TASK-1120 a queue hook that throws gives { ok: false, status: 0 }, not an exception', async () => {
+  globalThis.fetch = (async () => { throw new TypeError('network down'); }) as typeof fetch;
+  const client = new ApiClient({
+    baseUrl: 'https://smoke.test',
+    onQueueAction: async () => { throw new TypeError('crypto.randomUUID is not a function'); },
+  });
+  const r = await client.post('items', { id: 'a' }, { moduleId: 'm', description: 'd' });
+  assert.equal(r.ok, false);
+  assert.equal(r.status, 0);
+  assert.equal(r.queued, undefined, 'not reported as queued');
+});
+
+test('TASK-1120 the same offline, where the write goes straight to the queue', async () => {
+  setOnline(false);
+  const client = new ApiClient({
+    baseUrl: 'https://smoke.test',
+    onQueueAction: async () => { throw new Error('quota exceeded'); },
+  });
+  const r = await client.delete('items/7', { moduleId: 'm', description: 'd' });
+  assert.equal(r.ok, false);
+  assert.equal(r.status, 0);
+  assert.equal(r.queued, undefined);
+});

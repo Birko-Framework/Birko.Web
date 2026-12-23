@@ -211,7 +211,16 @@ export class ApiClient {
     body: unknown,
     meta: ActionMeta,
   ): Promise<ApiResponse<T>> {
-    const queueId = await this._options.onQueueAction?.(method, path, body, meta);
+    // A queue that cannot store the write (it threw: storage full or unavailable, or an id it could not mint, as
+    // crypto.randomUUID over plain HTTP did, TASK-1120) answers like an unsent write, never with an exception: every
+    // caller reads the envelope, and an escaping throw left the save neither sent, queued nor reported.
+    let queueId: string | undefined;
+    try {
+      queueId = await this._options.onQueueAction?.(method, path, body, meta);
+    } catch (err) {
+      console.error(`[ApiClient] Could not queue ${method} ${path}; it was not saved:`, err);
+      return { ok: false, status: 0, data: null as T, headers: new Headers() };
+    }
     return { ok: true, status: 0, data: null as T, headers: new Headers(), queued: true, queueId };
   }
 

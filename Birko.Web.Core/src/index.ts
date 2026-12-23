@@ -10,3 +10,4 @@ export * from './dom/index.js';
 export * from './pwa/index.js';
 export * from './css/index.js';
 export * from './diff/index.js';
+export * from './random-id.js';
