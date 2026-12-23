@@ -51,7 +51,10 @@ export class BQtyStepper extends FormControlComponent {
 
   static get styles() {
     return `
-      :host { display: block; }
+      /* position: relative is the containing block for the .sr-only text (TASK-726): without one it is placed against a
+         positioned ancestor outside any scroll container the page puts it in, so it does not scroll with it, and a focused
+         .sr-only (b-rating's radios) is never scrolled into view. */
+      :host { display: block; position: relative; }
       .stepper {
         display: inline-flex;
         align-items: center;

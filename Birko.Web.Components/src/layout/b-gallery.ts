@@ -34,8 +34,12 @@ export class BGallery extends BaseComponent {
       /* width: 100% — the .gallery is a size container (for the thumbs-to-dots query), and a size container takes no
          width from its content: in a shrink-to-fit parent (a centred flex column — the Playground card, measured
          0px wide on the owner's walkthrough) the whole gallery collapsed. A consumer's own width still wins. */
+      /* position: relative is the containing block for the .sr-only text (TASK-726): without one it is placed against a
+         positioned ancestor outside any scroll container the page puts it in, so it does not scroll with it, and a focused
+         .sr-only (b-rating's radios) is never scrolled into view. */
       :host {
         display: block;
+        position: relative;
         width: 100%;
         min-width: 0;
         --b-gallery-aspect-ratio: 1;
