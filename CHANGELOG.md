@@ -4,6 +4,27 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.28 — 2026-12-23
+
+- **A click on a drag handle focuses it** — Birko TASK-975. `b-sortable-list` and `b-tree-menu`: a mouse press on a
+  handle (or a tree row) focuses it, with no keyboard ring, so Space and the arrows that follow move the row. The drag
+  itself is unchanged.
+- **`.sr-only` text scrolls with its container; Tab reaches a rating out of view** — Birko TASK-726. `b-qty-stepper`,
+  `b-rating`, `b-gallery` (positioned hosts) and `b-kanban` (a positioned wrapper round its live region, so `stackBelow`'s
+  % keeps its meaning). Tab to a `b-rating` scrolled out of view in a scrolling main now scrolls to it.
+- **Gallery and carousel arrows keep focus at the first or last slide** — Birko TASK-1115. An arrow at its end is
+  `aria-disabled` (read as unavailable, same dimmed look), not `disabled`, which dropped focus to the page and made a
+  screen reader start over. `b-gallery`'s main, zoom and strip arrows, `b-carousel` without `loop`.
+- **Small status markers read like the badge of the same meaning** — Birko TASK-993. `b-stat`'s negative delta chip paints
+  the danger badge's pair; large areas (banners, diff lines, row highlights) keep the shared calm tint.
+- **Danger and warning markers carry a full-hue edge** — Birko TASK-1118. New tokens `--b-badge-danger-border` /
+  `--b-badge-warning-border` (the theme's own red / amber). `b-badge` danger / warning, `b-sync-status`'s chips and
+  `b-stat`'s negative chip draw it as an inset ring, so nothing changes size.
+- **Unit tests for Core and Shell logic** — Birko TASK-052. `npm test` at the repo root runs `*.test.ts` beside the code on
+  Node's own runner; no dependencies. CI job `unit`; CI also type-checks the Playground's harnesses (TASK-1116).
+- **Docs** — the `::part` convention and every existing part (TASK-1117, decided in TASK-106); borrowed validity enforces
+  only what the engine has, Safari measured fine (TASK-467).
+
 ## v0.5.27 — 2026-12-22
 
 - **b-button: a disabled button takes the tap and says why** — Birko TASK-1099 (Reps TASK-163). A disabled or loading
