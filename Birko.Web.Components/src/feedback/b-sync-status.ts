@@ -82,6 +82,7 @@ export class BSyncStatus extends BaseComponent {
       .chip.offline {
         color: var(--b-badge-warning-text, var(--b-color-warning-text, var(--b-color-warning)));
         background: var(--b-badge-warning-bg, var(--b-color-warning-light));
+        box-shadow: inset 0 0 0 1px var(--b-badge-warning-border, var(--b-color-warning)); /* TASK-1118: as the warning badge */
       }
       .chip.syncing {
         color: var(--b-color-info-text, var(--b-color-info, var(--b-color-primary)));
@@ -90,7 +91,8 @@ export class BSyncStatus extends BaseComponent {
       button.dead {
         font: inherit;
         font-size: var(--b-text-sm);
-        border: 1px solid var(--b-color-danger-alpha-border, rgba(220, 38, 38, 0.3));
+        /* TASK-1118: the danger badge's full-hue edge (it was a 30% wash). A real border here, which the button always had. */
+        border: 1px solid var(--b-badge-danger-border, var(--b-color-danger));
         cursor: pointer;
         color: var(--b-badge-danger-text, var(--b-color-danger-text, var(--b-color-danger)));
         background: var(--b-badge-danger-bg, var(--b-color-danger-light));
