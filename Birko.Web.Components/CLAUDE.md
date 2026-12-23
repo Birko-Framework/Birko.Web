@@ -430,6 +430,21 @@ covers every labelled control). The full barrel hides a missing one; a lean cons
 Playground `entry-points-check.mjs` fails on a gap (a static scan of each file's import closure plus a real mount of
 each file alone), on a component with no `exports` entry, and on one missing from the README path table.
 
+### `::part` is narrow, documented API (TASK-106, the user's decision 2026-12-23)
+
+Tokens stay the default. A **part** is allowed only on an interior node a consumer has a real need to style that no
+token carries: a **container** (a list, a scroll box, a body) or a **form control's native input**; never a decorative
+leaf. Its name is the node's **role in kebab-case** (`body`, `control`, `items`). Every part is **listed in the
+README** (§ Styling inside a component, and under the component), because renaming one breaks a consumer's stylesheet
+silently at runtime. A page styles a part from its **own** styles (its shadow root): `::part` crosses one boundary, so
+the document stylesheet cannot reach a component inside a page, and there is no `exportparts` forwarding. Playground
+`parts-smoke` fails when a listed part disappears; add a new part there and to the README together.
+
+The existing parts were kept as decided: `b-sortable-list` (`scroll`, `items`, `empty`, `row`, `handle`, `remove`),
+`b-carousel` (`arrow` + `prev` / `next` on each arrow: two role names on one node, which is fine), `b-level-meter`
+(`meter`), `b-sidebar` (`brand`). **Recorded, not renamed:** `handle`, `remove` and the carousel arrows are buttons,
+outside the eligible kinds above; they stay, and a new part on an interactive control needs the same case made for it.
+
 ### New component checklist
 1. File: `src/{category}/b-{name}.ts`
 2. Class: `B{Name} extends BaseComponent`
