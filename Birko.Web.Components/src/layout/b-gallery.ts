@@ -1,7 +1,7 @@
 import { BaseComponent, define } from 'birko-web-core';
 import { announce, escapeAttr } from '../dom-utils';
 import { closeButtonSheet, dialogBaseSheet, slideNavSheet, srOnlySheet } from '../shared-styles';
-import { SlideTrack, prefersReducedMotion } from './slide-track';
+import { SlideTrack, atEnd, prefersReducedMotion, setAtEnd } from './slide-track';
 import { showModal } from '../modal-stack';
 
 /**
@@ -271,8 +271,8 @@ export class BGallery extends BaseComponent {
     // A click on the image itself opens the zoom; the click that ends a mouse drag never gets here.
     this.listen(viewport, 'click', (e) => { if (e.target !== viewport) this.openZoom(); });
 
-    for (const btn of this.$$<HTMLButtonElement>('.prev')) this.listen(btn, 'click', () => this.goTo(this._index - 1, true));
-    for (const btn of this.$$<HTMLButtonElement>('.next')) this.listen(btn, 'click', () => this.goTo(this._index + 1, true));
+    for (const btn of this.$$<HTMLButtonElement>('.prev')) this.listen(btn, 'click', () => { if (!atEnd(btn)) this.goTo(this._index - 1, true); });
+    for (const btn of this.$$<HTMLButtonElement>('.next')) this.listen(btn, 'click', () => { if (!atEnd(btn)) this.goTo(this._index + 1, true); });
     for (const thumb of this.$$<HTMLButtonElement>('.thumb')) {
       this.listen(thumb, 'click', () => this.goTo(Number(thumb.dataset.index), true));
     }
@@ -281,8 +281,8 @@ export class BGallery extends BaseComponent {
       this.listen(strip, 'scroll', () => this.syncStrip(), { passive: true });
       const stripPrev = this.$('.strip-prev');
       const stripNext = this.$('.strip-next');
-      if (stripPrev) this.listen(stripPrev, 'click', () => this.scrollStrip(-1));
-      if (stripNext) this.listen(stripNext, 'click', () => this.scrollStrip(1));
+      if (stripPrev) this.listen(stripPrev, 'click', () => { if (!atEnd(stripPrev)) this.scrollStrip(-1); });
+      if (stripNext) this.listen(stripNext, 'click', () => { if (!atEnd(stripNext)) this.scrollStrip(1); });
       this._resize?.observe(strip);
     }
     const zoomBtn = this.$('.zoom-btn');
@@ -396,8 +396,8 @@ export class BGallery extends BaseComponent {
 
   private syncControls(): void {
     const max = this.slides().length - 1;
-    for (const b of this.$$<HTMLButtonElement>('.prev')) b.disabled = this._index <= 0;
-    for (const b of this.$$<HTMLButtonElement>('.next')) b.disabled = this._index >= max;
+    for (const b of this.$$<HTMLButtonElement>('.prev')) setAtEnd(b, this._index <= 0);
+    for (const b of this.$$<HTMLButtonElement>('.next')) setAtEnd(b, this._index >= max);
     for (const t of this.$$<HTMLButtonElement>('.thumb')) {
       const current = Number(t.dataset.index) === this._index;
       t.setAttribute('aria-current', String(current));
@@ -467,8 +467,8 @@ export class BGallery extends BaseComponent {
     next.hidden = !overflows;
     if (!overflows) return;
     const at = Math.abs(strip.scrollLeft);
-    prev.disabled = at <= 1;
-    next.disabled = at >= room - 1;
+    setAtEnd(prev, at <= 1);
+    setAtEnd(next, at >= room - 1);
   }
 
   /** Scroll the strip by about its visible width towards its start (-1) or end (1). */

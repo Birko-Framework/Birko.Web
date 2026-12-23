@@ -1,7 +1,7 @@
 import { BaseComponent, define } from 'birko-web-core';
 import { announce, escapeAttr } from '../dom-utils';
 import { slideNavSheet, srOnlySheet } from '../shared-styles';
-import { SlideTrack, prefersReducedMotion } from './slide-track';
+import { SlideTrack, atEnd, prefersReducedMotion, setAtEnd } from './slide-track';
 
 /**
  * Carousel over **slotted, server-rendered** slides — every light-DOM child element is one slide.
@@ -171,8 +171,8 @@ export class BCarousel extends BaseComponent {
 
     const prev = this.$('.prev');
     const next = this.$('.next');
-    if (prev) this.listen(prev, 'click', () => { this.prev(); this.restartAutoplay(); });
-    if (next) this.listen(next, 'click', () => { this.next(); this.restartAutoplay(); });
+    if (prev) this.listen(prev, 'click', () => { if (atEnd(prev)) return; this.prev(); this.restartAutoplay(); });
+    if (next) this.listen(next, 'click', () => { if (atEnd(next)) return; this.next(); this.restartAutoplay(); });
     for (const dot of this.$$<HTMLButtonElement>('.dot')) {
       this.listen(dot, 'click', () => { this.goTo(Number(dot.dataset.index)); this.restartAutoplay(); });
     }
@@ -352,8 +352,8 @@ export class BCarousel extends BaseComponent {
     const max = this.maxIndex();
     const prev = this.$<HTMLButtonElement>('.prev');
     const next = this.$<HTMLButtonElement>('.next');
-    if (prev) prev.disabled = !loop && this._index <= 0;
-    if (next) next.disabled = !loop && this._index >= max;
+    if (prev) setAtEnd(prev, !loop && this._index <= 0);
+    if (next) setAtEnd(next, !loop && this._index >= max);
     const current = this.currentPosition();
     for (const dot of this.$$<HTMLButtonElement>('.dot')) {
       dot.setAttribute('aria-current', String(Number(dot.dataset.index) === current));
