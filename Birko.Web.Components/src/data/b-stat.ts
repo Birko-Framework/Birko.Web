@@ -59,7 +59,7 @@ export class BStat extends BaseComponent {
       .positive { background: var(--b-color-success-light); color: var(--b-color-success-text, var(--b-color-success)); }
       /* A negative delta is a small status marker, so it reads like the danger badge beside it (TASK-993, the user's
          decision: small status elements take the badge's stronger pair, large areas keep the shared calm one). */
-      .negative { background: var(--b-badge-danger-bg, var(--b-color-danger-light)); color: var(--b-badge-danger-text, var(--b-color-danger-text, var(--b-color-danger))); }
+      .negative { background: var(--b-badge-danger-bg, var(--b-color-danger-light)); color: var(--b-badge-danger-text, var(--b-color-danger-text, var(--b-color-danger))); box-shadow: inset 0 0 0 1px var(--b-badge-danger-border, var(--b-color-danger)); }
       .neutral  { background: var(--b-bg-tertiary); color: var(--b-text-secondary); }
     `;
   }

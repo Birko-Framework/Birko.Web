@@ -37,6 +37,11 @@
   --b-badge-warning-text: #7c3a03;
   --b-badge-danger-bg: #fecaca;
   --b-badge-danger-text: #a11a1a;
+  /* A 1px ring in the full hue on danger / warning status markers (TASK-1118, the user's decision: a border, no
+     glyph). It keeps the marker's edge on a washed-out screen; var() resolves per theme, so every theme gets its own
+     red and amber without a line of its own. Drawn as an inset ring, so a marker keeps its size. */
+  --b-badge-danger-border: var(--b-color-danger);
+  --b-badge-warning-border: var(--b-color-warning);
   --b-color-info: #0891b2;
   --b-color-info-light: #cffafe;
   --b-color-info-text: #077893;
