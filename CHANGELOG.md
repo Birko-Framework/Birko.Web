@@ -4,6 +4,15 @@ One entry per tag, newest first. Versioning rules: [README.md § Versions](READM
 **MINOR** bump is a breaking change and its entry carries a **BREAKING** migration; PATCH versions of one MINOR are
 interchangeable for consumers.
 
+## v0.5.29 — 2026-12-23
+
+- **The offline outbox works over plain HTTP** — Birko TASK-1120, found on an iPhone during FEATURE-018's device checks.
+  `crypto.randomUUID` exists only in a secure context (HTTPS or `localhost`), so on a page served over HTTP the outbox
+  could queue no write and `b-file-upload` could add no file, and the save threw instead of returning its envelope. New
+  `randomId()` in Core (`randomUUID` where it exists, else the same version-4 id from `crypto.getRandomValues`), used by
+  both. A queue that cannot store a write now makes the call return `{ ok: false, status: 0 }`, logged, never an
+  exception. Pages over HTTPS were not affected.
+
 ## v0.5.28 — 2026-12-23
 
 - **A click on a drag handle focuses it** — Birko TASK-975. `b-sortable-list` and `b-tree-menu`: a mouse press on a
