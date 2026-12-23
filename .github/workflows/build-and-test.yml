@@ -113,6 +113,12 @@ jobs:
         run: npm ci
 
       # A broken export, a subpath that no longer resolves, or an esbuild-only failure stops here.
+      # The harnesses against THIS commit's types: a Birko.Web API change that breaks a harness's call bundles and runs
+      # green under esbuild, which strips types (Birko TASK-1116). Same pin as the typecheck job.
+      - name: Type-check the Playground's harnesses against this commit
+        working-directory: Birko/Consumers/Birko.Web.Playground
+        run: npx --yes -p typescript@5.6.3 tsc --noEmit -p tsconfig.json
+
       - name: Bundle the Playground against this commit
         working-directory: Birko/Consumers/Birko.Web.Playground
         run: node build.js
