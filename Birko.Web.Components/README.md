@@ -1720,6 +1720,8 @@ gallery.setItems(images.map(i => ({ id: i.id, label: i.name, image: i.thumb })))
 gallery.addEventListener('change', e => saveOrder((e as CustomEvent).detail.order));   // string[]
 ```
 
+**Parts** (`::part`, from the page's own styles; see [Styling inside a component](#styling-inside-a-component-part)): `scroll`, `items`, `empty`, `row`, `handle`, `remove`.
+
 ### b-pre
 
 Preformatted text block. Monospace, tokenized background/border, scrollable when bounded by `max-height`.
@@ -1977,6 +1979,8 @@ Size it with `width` / `height`, or `--b-level-meter-thickness` / `--b-level-met
 `--b-level-meter-peak` (default `--b-text`), `--b-level-meter-unlit-opacity` (0.18), `--b-level-meter-track`
 (`--b-bg-tertiary`), `--b-level-meter-gap` (2px).
 
+**Parts** (`::part`, from the page's own styles; see [Styling inside a component](#styling-inside-a-component-part)): `meter`.
+
 ### b-progress
 
 Progress indicator — determinate or indeterminate, with optional label and inline value display. `type="linear"` (default) renders a horizontal bar; `type="circular"` renders an SVG ring (value centered, label below).
@@ -2072,6 +2076,8 @@ Labels (`{count}` placeholder, set from your i18n): `offlineLabel`, `offlinePend
 ```
 
 Attributes: `collapsed`, `active` (item id)
+
+**Parts** (`::part`, from the page's own styles; see [Styling inside a component](#styling-inside-a-component-part)): `brand`.
 
 ### b-breadcrumb
 
@@ -2431,6 +2437,33 @@ For shell chrome (ribbon/header/footer) the shell renders for you, use the `head
 | Z-index | `--b-z-sticky` (200), `--b-z-dropdown` (220 — overlays sticky bars), `--b-z-modal` (400), `--b-z-toast` (500) |
 
 ---
+
+### Styling inside a component: `::part`
+
+Tokens are the default way to restyle a component, and they reach through any number of shadow roots. Where a page
+needs a declaration no token carries (a layout, a border on one interior node), a few components expose **parts**
+(Birko TASK-106). A part is permanent API: renaming one breaks a consumer's stylesheet silently, so every part is
+listed here and under its component.
+
+**Where to write the rule:** in the styles of the page (or component) that renders the element, i.e. its own shadow
+root. `::part` crosses one shadow boundary, so a rule in the document stylesheet does not reach a component rendered
+inside a Birko page (measured in Chrome and Firefox). There is no `exportparts` forwarding.
+
+```css
+/* In a page's static styles, around a <b-sortable-list> it renders: */
+b-sortable-list::part(row) { border-bottom: 1px solid var(--b-border); }
+b-sortable-list::part(handle) { color: var(--b-text-muted); }
+```
+
+| Component | Parts |
+|---|---|
+| `b-sortable-list` | `scroll` (the scroll box), `items` (the list), `empty` (the empty state), `row` (each row), `handle` (a row's drag handle), `remove` (a row's remove button) |
+| `b-carousel` | `arrow` (both arrows), with `prev` / `next` naming which one: `::part(arrow)`, `::part(prev)` |
+| `b-level-meter` | `meter` (the meter itself) |
+| `b-sidebar` | `brand` (the brand area above the navigation) |
+
+A new part needs a consumer's real need to style that node. It goes on a container or a form control's native input,
+never on a decorative leaf, and its name is the node's role in kebab-case. See the Components CLAUDE.md for the rule.
 
 ## Form utilities
 
